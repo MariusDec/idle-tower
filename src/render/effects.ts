@@ -1,4 +1,5 @@
 import { formatNumber } from '../core/format';
+import { BALANCE } from '../content/balance';
 import { FX, INK, lighten, withAlpha } from './palette';
 import { QUALITY, type QualityTier } from './quality';
 
@@ -456,4 +457,18 @@ export class Effects {
     }
     ctx.restore();
   }
+}
+
+/** Which crit numbers are drawn; the profile's `damageNumbers` setting, kept here so render needs no meta import. */
+export type DamageNumberMode = 'on' | 'big' | 'off';
+
+/**
+ * Whether a crit's number is drawn (playtest-fun G9f): every one under 'on',
+ * none under 'off', and under 'big' only those above `BALANCE.ui.bigHit` of
+ * a body of this wave (`bodyHp`), so late crowds don't stack into a smear.
+ */
+export function critShown(mode: DamageNumberMode, amount: number, bodyHp: number): boolean {
+  if (mode === 'on') return true;
+  if (mode === 'off') return false;
+  return amount > BALANCE.ui.bigHit * bodyHp;
 }

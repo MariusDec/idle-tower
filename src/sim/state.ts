@@ -501,6 +501,8 @@ export interface MoltenPool {
   until: number;
   /** Seconds until it next bites. */
   timer: number;
+  /** Who left it (playtest-fun G3): the boss, or a Molten elite's type. Optional, so older snapshots still load. */
+  from?: HurtFrom;
 }
 
 /** A Sentinel Drone in flight. */
@@ -524,6 +526,8 @@ export interface HostileShot {
   vy: number;
   damage: number;
   life: number;
+  /** Who loosed it, for the loss's lesson (playtest-fun G3). Optional, so older snapshots still load. */
+  from?: HurtFrom;
 }
 
 /** A boss's shockwave: a ring rolling out from where it slammed. */
@@ -726,6 +730,13 @@ export type DamageBy = WeaponId | 'ult' | 'thorns' | 'burn' | 'rule'
 export type HurtBy = 'contact' | 'shots' | 'slams' | 'pools' | 'blasts'
   /** Stormcrown's lightning, through a Conductor, or the Thunderhead's bolt (plans/late-game/12 §4.5). */
   | 'storm';
+
+/**
+ * Who hurt the tower (playtest-fun G3): the body's type, the boss (its body
+ * carries the region's first pool type, so it gets its own key), or the
+ * region's rule (a storm). Attribution only: it never changes a hit.
+ */
+export type HurtFrom = EnemyId | 'boss' | 'rule';
 
 /**
  * What happened this step, for presentation. Not part of the run's identity:
@@ -980,6 +991,8 @@ export interface RunState {
   damageBy: Partial<Record<DamageBy, number>>;
   /** Damage the tower took this run, after armour, by what dealt it (U5). */
   takenBy: Partial<Record<HurtBy, number>>;
+  /** Damage the tower took, after armour, by the body that dealt it (playtest-fun G3): its type, the boss, or the region's rule. */
+  takenFrom: Partial<Record<HurtFrom, number>>;
   rng: RngState;
   /** Named child-stream states, so each system's draws stay independent. */
   streams: Record<string, RngState>;

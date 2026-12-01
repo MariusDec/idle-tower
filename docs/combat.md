@@ -80,6 +80,12 @@ frozen, slowed, burning) and behaviours from the Forge and relics
 
 `tower.ts#hurtTower` is the single way the tower takes damage: contact
 hits, Spitter shots, Shardling shards, Bomber blasts and boss shockwaves.
+It tallies each hit twice: by kind (`run.takenBy`) and by who dealt it
+(`run.takenFrom`: the body's type, `boss`, or `rule` for a region's storm;
+playtest-fun G3). The second comes from its last argument, `from`, apart
+from `source`, because a source changes the hit (Rampart's cap, Warding
+Salt) and a blast or a shot has none. Shots and molten pools carry their
+own `from`.
 `tower.ts#healTower` is the single way it heals: regen, Mend, the relics',
 sets' and evolutions' mending.
 

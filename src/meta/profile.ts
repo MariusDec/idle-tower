@@ -9,7 +9,7 @@ import type { ContractSpec, TrimId } from '../content/types';
  * `save/migrate.ts`.
  */
 export interface Profile {
-  version: 28;
+  version: 29;
   /** Wall-clock ms the profile was created. */
   createdAt: number;
   /** The meta currency (§8.1), spent in the Forge. Whole shards only. */
@@ -49,8 +49,12 @@ export interface Profile {
    * first; absent until one ends there, so it needs no rung of its own.
    */
   regions: Record<string, { bestWave: number; runs?: number; recent?: number[] }>;
-  /** Bosses met, by id: kills and the fastest kill in seconds (§5.2's trophy). */
-  bosses: Record<string, { kills: number; fastest: number | null }>;
+  /**
+   * Bosses met, by id: kills and the fastest kill in seconds (§5.2's trophy).
+   * `closest` (playtest-fun G4): the lowest HP share it has stood at when a
+   * run ended; absent until a run ends with it standing, so no rung.
+   */
+  bosses: Record<string, { kills: number; fastest: number | null; closest?: number }>;
   /** Relics owned, by id, at their rank 1–3 (§5.3). */
   relics: Record<string, number>;
   /** Relics worn into the next run; never more than the relic slots. */
@@ -231,10 +235,18 @@ export interface Profile {
     frameRate: FrameRate;
     /** Keep the screen awake while a run plays (R5 §4), so a hands-off run is not cut by the timeout. */
     keepAwake: boolean;
+    /**
+     * Hurry quiet waves (playtest-fun G2a): while nothing threatens the tower
+     * the arena plays at twice the chosen speed. Wall time only: the sim, the
+     * farm rate and the bots never see it.
+     */
+    hurry: boolean;
+    /** Crit numbers (playtest-fun G9f): all, only big hits, or none. Drawing only. */
+    damageNumbers: DamageNumbers;
   };
 }
 
-export const PROFILE_VERSION = 28;
+export const PROFILE_VERSION = 29;
 
 /** One day of the Daily Omen (plans/late-game/11 §4.5): its scored try, and the practice best beside it. */
 export interface OmenDay {
@@ -256,6 +268,9 @@ export type DraftTimer = 'off' | 'short' | 'on' | 'long';
 
 export type FrameRate = 30 | 60 | 'device';
 
+/** Which crit numbers the arena draws (playtest-fun G9f). */
+export type DamageNumbers = 'on' | 'big' | 'off';
+
 /** The text sizes the settings offer. */
 export const TEXT_SCALES: readonly number[] = [1, 1.15, 1.3];
 
@@ -274,6 +289,8 @@ export function defaultSettings(): Profile['settings'] {
     draftTimer: 'on',
     frameRate: 60,
     keepAwake: true,
+    hurry: true,
+    damageNumbers: 'on',
   };
 }
 

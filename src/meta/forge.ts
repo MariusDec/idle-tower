@@ -5,7 +5,7 @@ import { WEAPON_BY_ID } from '../content/weapons';
 import { bossDown } from './collection';
 import type { Profile } from './profile';
 import { starGifts } from './stars';
-import { Web, type NodeState, type WebGoal } from './web';
+import { Web, affordableLevels, type NodeState, type WebGoal } from './web';
 
 /**
  * The Forge's rules (§5.1): adjacency, fog, costs, buying and refunds, as a
@@ -143,6 +143,11 @@ export function canAfford(profile: Profile, id: string): boolean {
   return FORGE_WEB.canAfford(profile, id);
 }
 
+/** The Forge levels of `id` the shards on hand buy in a row, up to `cap` (playtest-fun G9e). */
+export function affordableForgeLevels(profile: Profile, id: string, cap: number): number {
+  return affordableLevels(FORGE_WEB, profile, id, cap);
+}
+
 /** Buy the next level. False, and nothing changes, if it isn't allowed. */
 export function buyNode(profile: Profile, id: string): boolean {
   const first = levelOf(profile, id) === 0;
@@ -188,8 +193,45 @@ export function toggleKeystone(profile: Profile, id: string): boolean {
 /** The "Next:" line (§4.6, §7.4): the cheapest node that can be bought, and how close it is. */
 export type ForgeGoal = WebGoal<ForgeNodeDef>;
 
+/**
+ * The "Next:" line. While game speed ×2 (Overdrive) is unowned, it points at
+ * the next step on the way to it whenever that step is affordable now
+ * (playtest-fun G8 (a)): a first player who follows the line owns ×2 by
+ * run 3, not run 6. Otherwise, and once it is owned, the web's own rule
+ * (the cheapest buyable node). The bots never read it.
+ */
 export function nextGoal(profile: Profile): ForgeGoal | null {
-  return FORGE_WEB.nextGoal(profile);
+  return overdriveStep(profile) ?? FORGE_WEB.nextGoal(profile);
+}
+
+/** Overdrive's node: game speed ×2 (§6.2). */
+export const OVERDRIVE = 'speed-2';
+
+/**
+ * The affordable step towards Overdrive: the node itself, or the nearest
+ * unowned node on its links back to the owned web. Null when Overdrive is
+ * owned, or no step towards it can be bought now.
+ */
+function overdriveStep(profile: Profile): ForgeGoal | null {
+  if (levelOf(profile, OVERDRIVE) > 0) return null;
+  const seen = new Set<string>();
+  let ring = [OVERDRIVE];
+  while (ring.length > 0) {
+    const next: string[] = [];
+    for (const id of ring) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const node = FORGE_WEB.node(id);
+      if (!node || levelOf(profile, id) > 0) continue;
+      if (FORGE_WEB.canAfford(profile, id)) {
+        const cost = FORGE_WEB.cost(node, levelOf(profile, id), profile);
+        return { node, cost, progress: 1 };
+      }
+      next.push(...node.links);
+    }
+    ring = next;
+  }
+  return null;
 }
 
 /** Owned nodes with their levels, in table order. */

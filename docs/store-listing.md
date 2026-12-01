@@ -39,9 +39,9 @@ search on 2026-11-19 found none; Play itself wasn't searched.
 >
 > About five hours to the first ending, then an endless second act.
 >
-> **Free to play: Regions 1–3**, with their bosses, Trials and relics,
+> **Free to play: Regions 1–4**, with their bosses, Trials and relics,
 > and the Forge, Feats and automation. One purchase opens the rest for good:
-> three more regions, the Blight, and all of Act 2. No subscription, no
+> two more regions, the Blight, and all of Act 2. No subscription, no
 > ads, nothing to skip the game with.
 >
 > No account and no tracking; the game itself never goes online, only the
@@ -84,7 +84,7 @@ into* · *Six regions, then the Abyss* · *Bosses with rules of their own*.
 
 Free to install. One non-consumable in-app product, `full_game`, priced in
 Play Console only (never in code; D-3: one tier, around €3–6). No ads, no
-subscription. Regions 1–3 are free for good ([monetization.md](monetization.md)).
+subscription. Regions 1–4 are free for good ([monetization.md](monetization.md)).
 
 ## Data safety
 

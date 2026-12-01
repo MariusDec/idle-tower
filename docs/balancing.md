@@ -1014,3 +1014,50 @@ The bot's beaten Thunderhead is a real fight: two of six towers fall to
 it, and four end it hurt. The 8-minute, no-threat fight is the human's
 tower, not the bot's; the gap is open (the playtest's drafts, its ultimate
 use). §6 D5 stays the owner's: nothing is shattered or sped up.
+
+## Playtest-fun 2026-12: Region 4's Bombers, measured (2026-12-01)
+
+`plans/playtest-fun-2026-12.md` G6 step 2, before any change to the
+Bomber. `npm run inspect -- --seeds 12 --frontier --fixture act1 --region 4`:
+
+| | Reading |
+|---|---|
+| death wave | median 15 (w8 ×2, w9, w10, w11 ×2, w15 ×2, w19, w21 ×2, w22) |
+| hurt by (median share of a run's damage taken) | **blasts 78%** · shots 31% · contact 1% |
+| Forgeheart | falls in 3 of 12 |
+| kills a run (median) | bomber 231 · blinker 67 |
+
+Blasts are over the plan's 60% line. G3's loss line now names the Bomber,
+its own advice and the weapon that answers it on the results' main screen
+(a hand-played Region 4 run on the *prism* fixture: "The Bomber did most of
+the harm (98%) … Scattershot answers it."). The plan asks for a person to
+re-play the wall with G3 and G4 in place before D4 (blast falloff, a cap
+per blast, or leave it) is chosen, so the Bomber is unchanged here.
+
+## Playtest-fun 2026-12: Alchemy at the Gatekeeper, measured and not taken (2026-12-01)
+
+`plans/playtest-fun-2026-12.md` G5a asks for the first evolution at 45–60
+min by sealing Alchemy with the Gatekeeper and cutting its cost. Measured
+on the tree with Night Watch II behind the Bog Mother, 8 seeds × 6 h, and
+the idle report on 4 seeds × 12 h:
+
+| Alchemy | First evolution (median) | Bog Mother (median) | Blight (median) | 8-seed gates (P3 P4 I1a I1b I3 I6 W1) | CI's seed-1 I5 (`tests/pacing.test.ts`) |
+|---|---|---|---|---|---|
+| 2000, Bog Mother (as is) | 91:17 | 69:41 | 270:57 | all PASS | PASS |
+| 900, Gatekeeper | 84:34 | 69:41 | 270:50 | all PASS | FAIL (Prism 1.10) |
+| 500, Gatekeeper | 75:39 | 69:15 | 268:35 | all PASS | FAIL (Bog Mother 1.11) |
+| 400, Gatekeeper | 68:41 | 68:16 | 267:53 | all PASS | FAIL (Prism 1.10) |
+| 350, Gatekeeper | — | — | — | — | FAIL (Forgeheart 1.74) |
+| 300, Gatekeeper | **50:16** | 53:15 | 258:13 | all PASS; 4-seed I5 PASS at every checkpoint (Prism 1.34), I2 5.0 d | FAIL (Bog Mother 1.13) |
+
+Why 900 barely moves it: the active bot buys the cheapest affordable level
+first (`tools/shop.ts`), so Alchemy waits until every cheaper minor has
+grown past its price; only near 300 does it come early.
+
+Not taken: every Gatekeeper-sealed cost fails CI's seed-1 I5 reading, and
+300 (the only cost in the target) also pulls the Bog Mother's first fall
+under §7.1's 60–75 min aim, and the first evolution under §7.1's 90–120.
+Alchemy stays sealed by the Bog Mother at 2000. The owner's options: accept
+the 4-seed medians over CI's single seed for this change (re-gating
+`tests/pacing.test.ts`), move the §7.1 aims, or take G5b (weapon level-3
+turns) instead, which adds rule-changing cards without moving the economy.

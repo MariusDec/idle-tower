@@ -51,7 +51,12 @@ between the last two steps, and interpolates positions with it.
 | any other draft open | `BALANCE.draft.slowMotion` × speed (15%) |
 | a boss's killing blow | 20% for 0.9 s of wall time |
 | a boss phase change | 0 for 0.12 s (hit-stop) |
+| the light fails: the first dip under `BALANCE.ui.lastLight` (25%) of Max HP, once a run | 35% for 1.2 s of wall time, with "{ultimate} is ready" when it is and the Autocaster is off (playtest-fun G1b) |
+| nothing threatens the tower (`screens.ts#calm`) and *Hurry quiet waves* is on | ×2 the unlocked speed (playtest-fun G2a); never over a slow beat, a draft, a waiting rift or a dev speed. The HUD's speed button shows the doubled speed in the accent's tint |
 | otherwise | the unlocked speed (1–3×), or the dev override |
+
+Both the beat and the hurry are wall time only: the bots never go through
+`simSpeed`, so pacing, the farm rate and offline pay don't move.
 
 ## Saving
 

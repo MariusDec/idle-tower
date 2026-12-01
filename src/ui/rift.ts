@@ -162,8 +162,15 @@ export class RiftPanel {
         reason.className = 'rift-choice-reason';
         reason.textContent = why;
         b.append(reason);
+      } else {
+        // A verb on every button (AGENTS.md, playtest-fun G9b): the row reads as something to take.
+        const take = document.createElement('span');
+        take.className = 'rift-choice-take';
+        take.setAttribute('aria-hidden', 'true');
+        take.textContent = 'Take';
+        b.append(take);
       }
-      b.setAttribute('aria-label', `${c.text} ${lines.map((l) => l.text).join('. ')}${why ? `. Unavailable: ${why}` : ''}`);
+      b.setAttribute('aria-label', `${why ? '' : 'Take: '}${c.text} ${lines.map((l) => l.text).join('. ')}${why ? `. Unavailable: ${why}` : ''}`);
       return b;
     }));
     toggleClass(this.root, 'is-legendary', def.rarity === 'legendary');

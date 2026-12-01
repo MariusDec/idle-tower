@@ -1,4 +1,4 @@
-import type { DraftTimer, FrameRate, MotionSetting, Profile } from '../meta/profile';
+import type { DamageNumbers, DraftTimer, FrameRate, MotionSetting, Profile } from '../meta/profile';
 import { TEXT_SCALES } from '../meta/profile';
 import { LONG_DRAFT_SECONDS, SHORT_DRAFT_SECONDS } from '../meta/automation';
 import { BALANCE } from '../content/balance';
@@ -96,6 +96,12 @@ const MOTION_CHOICES: readonly Choice<MotionSetting>[] = [
   { value: 'system', label: 'Device' },
   { value: 'reduce', label: 'Reduced' },
   { value: 'full', label: 'Full' },
+];
+/** Crit numbers (playtest-fun G9f). */
+const DAMAGE_NUMBER_CHOICES: readonly Choice<DamageNumbers>[] = [
+  { value: 'on', label: 'On' },
+  { value: 'big', label: 'Big hits' },
+  { value: 'off', label: 'Off' },
 ];
 const PALETTE_CHOICES: readonly Choice<Settings['palette']>[] = [
   { value: 'standard', label: 'Standard' },
@@ -261,6 +267,7 @@ export class SettingsPanel {
         row('Text size', segmented(TEXT_SCALES.map((k) => ({ value: k, label: `${Math.round(k * 100)}%` })), s.textScale,
           (v) => set((x) => { x.textScale = v; }), 'Text size')),
         row('Colours', segmented(PALETTE_CHOICES, s.palette, (v) => set((x) => { x.palette = v; }), 'Weapon colours')),
+        row('Damage numbers', segmented(DAMAGE_NUMBER_CHOICES, s.damageNumbers, (v) => set((x) => { x.damageNumbers = v; }), 'Damage numbers')),
         row('Frame rate', segmented(FRAME_RATE_CHOICES, s.frameRate, (v) => set((x) => { x.frameRate = v; }), 'Frame rate')),
         switchRow('Keep the screen on', s.keepAwake, flip((x, on) => { x.keepAwake = on; }, (on) => {
           awakeNote.textContent = on ? KEEP_AWAKE_NOTE.on : KEEP_AWAKE_NOTE.off;
@@ -270,6 +277,7 @@ export class SettingsPanel {
       section('Gameplay',
         row('Draft timer', segmented(DRAFT_TIMER_CHOICES, s.draftTimer, (v) => set((x) => { x.draftTimer = v; }), 'Draft timer')),
         note(DRAFT_TIMER_NOTE[s.draftTimer]),
+        switchRow('Hurry quiet waves', s.hurry, flip((x, on) => { x.hurry = on; }), 'Double speed while nothing nears the tower'),
       ),
       section('Motion',
         switchRow('Screen shake', s.shake, flip((x, on) => { x.shake = on; })),

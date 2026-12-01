@@ -1,6 +1,9 @@
 # Monetization
 
-Regions 1–3 are free for good; one non-consumable purchase opens the rest.
+Regions 1–4 are free for good; one non-consumable purchase opens the rest.
+(Region 4 joined the free plan in December 2026, so the Ember Rift's long
+wall is met before paying, not in the first paid hour:
+[plans/playtest-fun-2026-12.md](../plans/playtest-fun-2026-12.md) G7, D5.)
 No ads, no subscription, no pay-to-skip. The design and its decisions are
 [plans/monetization.md](../plans/monetization.md); this file says where each
 rule lives. The billing layer is a port of learn-thai's (`src/billing/`,
@@ -8,17 +11,17 @@ rule lives. The billing layer is a port of learn-thai's (`src/billing/`,
 
 | | Free | Full game (`full_game`) |
 |---|---|---|
-| Regions | 1–3 (Ashen Fields, Drowned Mire, Glass Wastes), their bosses, Trials, relics, trophies | 4–6 (Ember Rift, The Hollow, Blight Heart) |
+| Regions | 1–4 (Ashen Fields, Drowned Mire, Glass Wastes, Ember Rift), their bosses, Trials, relics, trophies | 5–6 (The Hollow, Blight Heart) |
 | Act 2 | — | Pacts and heat, Starlight, the Constellations, the Abyss, Boss Rush, the Daily Omen |
 | Everywhere the player can go | Forge, Feats, Contracts, automation, offline earnings | the same |
 
-Contracts open at Forgeheart's fall ([contracts.md](contracts.md)), so on
-the free plan the board only exists for a player who bought and then was
-refunded; it is filtered all the same.
+Contracts open at Forgeheart's fall ([contracts.md](contracts.md)), the
+free plan's last boss, so a free player sees the board; it draws only
+Regions 1–4.
 
 ## The plan (`meta/plan.ts`, pure)
 
-`Plan = 'free' | 'full'`. `FREE_REGIONS = 3`; `regionPaid(i)` is `i > 3`,
+`Plan = 'free' | 'full'`. `FREE_REGIONS = 4`; `regionPaid(i)` is `i > 4`,
 which covers the Abyss (7) and Boss Rush (8) with no case of their own.
 
 - **Earned ≠ playable.** `regionUnlocked` (`meta/collection.ts`) still means
@@ -28,7 +31,7 @@ which covers the Abyss (7) and Boss Rush (8) with no case of their own.
 - `regionPlayable(profile, i, plan)` is the one predicate the doors ask;
   `act2Playable` the same for Act 2; `playableFrontier` is `frontier`
   stopped at the gate; `sealedRegion` is the region the purchase opens next
-  (Ember Rift, once the Prism has fallen, on free).
+  (the Hollow, once Forgeheart has fallen, on free).
 - `clampToPlan` moves `profile.region` (and a contract's way home) back
   inside the plan. The app runs it at boot, after every run, and when the
   plan changes; so `selectedRegion` and offline earnings (which earn in

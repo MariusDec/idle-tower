@@ -71,7 +71,7 @@ import { ScreenAwake } from '../platform/awake';
 import { Loop, SIM_DT } from './loop';
 import { Synth } from '../audio/synth';
 import { Cues } from '../audio/cues';
-import { assertTransition, runCardReady, runCardStale, storyReady, type Screen } from './screens';
+import { assertTransition, calm, lastLightDue, runCardReady, runCardStale, storyReady, type Screen } from './screens';
 import { bindZoom } from '../ui/zoom';
 import { bindClaim, type ClaimTarget } from '../ui/claim';
 import { RiftPanel } from '../ui/rift';
@@ -97,6 +97,10 @@ const BOSS_KILL_SLOWMO = { seconds: 0.9, speed: 0.2 };
 const FORM_SLOWMO = { seconds: 0.9, speed: 0.25 };
 /** A boss's phase change stops the arena for a beat (§10.3). */
 const PHASE_HITSTOP = { seconds: 0.12, speed: 0 };
+/** The light fails (playtest-fun G1b): the first dip under a quarter of Max HP slows the arena, wall seconds. */
+const LAST_LIGHT_SLOWMO = { seconds: 1.2, speed: 0.35 };
+/** Quiet waves play this much faster (playtest-fun G2a), while the setting is on. Wall time only. */
+const HURRY = 2;
 
 export interface AppElements {
   canvas: HTMLCanvasElement;
@@ -149,6 +153,8 @@ export class App {
   private writes: Promise<void> = Promise.resolve();
   /** A slow-motion or hit-stop beat on the wall clock: seconds left and the speed meanwhile. */
   private slowMo = { left: 0, speed: 1 };
+  /** True once this run's light-fails beat has played (playtest-fun G1b): once a run. */
+  private lastLightTold = false;
   /** Wall-clock ms of the last frame, to notice a stall (§6.1). */
   private lastFrame = Date.now();
   /** The loop has been started once: a lifecycle event before that leaves it alone. */
@@ -690,6 +696,7 @@ export class App {
     this.snapshotWave = this.run.wave;
     this.runDirty = false;
     this.slowMo = { left: 0, speed: 1 };
+    this.lastLightTold = false;
     // Stored Light's tally (plans/late-game/01 §3.3): carried over from the snapshot, if it kept one.
     this.burn = burn ? { engaged: burn.engaged, handsOff: burn.handsOff } : emptyTally();
     this.waveShards = burn ? burn.waveShards : this.run.shards;
@@ -731,7 +738,37 @@ export class App {
       if (!this.profile.tutorial.firstDraft || this.draft.stopped) return 0;
       return BALANCE.draft.slowMotion * speed;
     }
-    return speed;
+    return speed * this.hurry(run);
+  }
+
+  /**
+   * Quiet waves hurried (playtest-fun G2a): HURRY while nothing threatens the
+   * tower and the setting is on, else 1. Never over a slow beat, a rift's
+   * window, a draft or a dev speed, so each of those plays exactly as before.
+   * The bots never come through here, so pacing and offline pay don't move.
+   */
+  private hurry(run: RunState): number {
+    if (!this.profile.settings.hurry || this.devSpeed !== null || this.slowMo.left > 0) return 1;
+    if (run.draft || run.rift?.phase === 'shown' || run.outcome) return 1;
+    return calm(run) ? HURRY : 1;
+  }
+
+  /**
+   * The light fails (playtest-fun G1b): the first dip under a quarter of Max
+   * HP slows the arena for a beat, once a run, and says when the ultimate is
+   * ready and the Autocaster won't cast it. Wall time only: the sim never
+   * sees it. Never stacked on a boss's beat, a draft or a rift being chosen.
+   */
+  private lastLight(run: RunState): void {
+    if (this.lastLightTold || run.outcome) return;
+    if (!lastLightDue(run.tower.hp, run.stats.maxHp, false, BALANCE.ui.lastLight)) return;
+    if (run.draft || run.rift?.phase === 'choosing' || this.slowMo.left > 0) return;
+    this.lastLightTold = true;
+    this.slowMo = { left: LAST_LIGHT_SLOWMO.seconds, speed: LAST_LIGHT_SLOWMO.speed };
+    if (run.ult.charge >= 1 && !autoUlt(this.profile)) {
+      const name = frameById(run.frameId).ultimate.name;
+      this.toasts.show('io-flash', `${name} is ready`, 'The light is failing. Cast it now.');
+    }
   }
 
   /**
@@ -1052,6 +1089,8 @@ export class App {
       this.syncDraft(run, realDt);
       this.syncRift(run);
       this.syncReliquaries(run);
+      this.lastLight(run);
+      this.hud.setHurry(this.hurry(run));
       this.hud.update(run);
       this.showStored(run);
       this.hud.setZoomed(this.renderer.camera.zoomedIn, this.renderer.camera.atClose);

@@ -45,6 +45,17 @@ export function runWave(run: RunState): number {
   return Math.max(run.startWave, run.wave);
 }
 
+/**
+ * Bodies still alive from waves before the current one (playtest-fun G1a):
+ * the tower falling behind, as inspect's "carried" reads it. Read-only. A
+ * boss, its court and its plates don't count: the boss bar speaks for them.
+ */
+export function carried(run: RunState): number {
+  let n = 0;
+  for (const e of run.enemies) if (e.alive && !e.boss && !e.court && !e.plate && e.wave < run.wave) n++;
+  return n;
+}
+
 /** The region the run is fighting in now. */
 export function runRegion(run: RunState): RegionDef {
   return regionAt(run.regionId, runWave(run));

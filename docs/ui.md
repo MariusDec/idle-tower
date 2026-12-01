@@ -29,7 +29,10 @@ from overriding the phone's lock).
 ## Screens and panels
 
 - **HUD** (`hud.ts`, §10.1): HP, wave, region and the run's shards on top,
-  the boss bar while a boss stands; the build strip (U3), the XP bar and
+  the boss bar while a boss stands; "· N behind" after the wave number once
+  `BALANCE.ui.overrun` bodies from earlier waves still stand (`overrunCount`,
+  never while a boss stands), and an HP bar that pulses under
+  `BALANCE.ui.lowHp` (still under reduced motion) (playtest-fun G1a); the build strip (U3), the XP bar and
   level, the speed toggle, the Autocaster switch (each once owned) and the
   ultimate at the bottom, under the thumb. Nothing else: no kills counter,
   no DPS meter (§10.2). HP reads rounded up but never above the rounded max
@@ -59,7 +62,11 @@ from overriding the phone's lock).
   region's best, a gold line under the headline with what did move
   (R2 §4, `plateauLine`): the wave against the median of the last 3–5
   ordinary runs there (`regions[i].recent`), and the Forge's next node
-  before → after; the boss line; one card of three stats (kills, time
+  before → after; the boss line (a standing boss's HP left, "· closest
+  yet" when no earlier loss came nearer: `bossLineText`, playtest-fun G4);
+  on a region run that fell, the loss's lesson (`causeLine`, G3): the body
+  that did ≥ 40% of the harm, its own line on how to beat it, and the owned
+  weapons whose `counters` name it; one card of three stats (kills, time
   held, shards). Then **New this run**, one list of rows, each an icon, a
   name (and a dimmer note) and a tag on the right saying what kind of gain
   it is: records broken first (old value struck through; the region's own
@@ -94,7 +101,7 @@ from overriding the phone's lock).
   holds both gates), and the **paywall** (`paywall.ts`): what one
   purchase opens in three lines, the store's price, Buy, Restore purchase
   and Not now; back closes it. On the free plan the run that first opens
-  Ember Rift says so on the results with one button to it, and the Map's
+  the Hollow says so on the results with one button to it, and the Map's
   locked card is its door after that ([monetization.md](monetization.md)).
 - **Forge** (`hub/forge.ts`, U8): it opens fitted to what is on show (every
   node, else all but the fog, else what can be bought), never zoomed out
@@ -102,7 +109,9 @@ from overriding the phone's lock).
   total on that stat, now and after the next level ("Forge total · Damage
   +60% → +75%"). With the Foreman (N7), the card has **Pin** / **Unpin #n**,
   and a pinned node wears its place in the queue over a dashed gold rim.
-  The buy button says its verb (*Buy*, *Upgrade*, *Temper*). Nodes are
+  The buy button says its verb (*Buy*, *Upgrade*, *Temper*); held, it buys
+  as many levels as the wallet holds, up to `BULK_BUY` (10), and says how
+  many (playtest-fun G9e; `meta/web.ts#affordableLevels`). Nodes are
   buttons to the keyboard and a screen reader (playtest A1): Tab reaches
   them (panned into view), Enter or Space opens the card on its buy
   button, Escape closes it back to the node; each has a label (name,
@@ -145,9 +154,10 @@ dragged and saved when it is let go.
 | Section | Controls |
 |---|---|
 | Sound | sound on/off; master, effects and music sliders |
-| Display | quality (Auto / High / Medium / Low, with the tier in force under Auto); text size (100 / 115 / 130%); colours (Standard / Colourblind); frame rate (30 / 60 / Device, default 60: [performance.md](performance.md#frame-cap)); screen on in runs (On / Off, default On) |
+| Display | quality (Auto / High / Medium / Low, with the tier in force under Auto); text size (100 / 115 / 130%); colours (Standard / Colourblind); damage numbers (On / Big hits / Off: crits over `BALANCE.ui.bigHit` of a body of the wave, playtest-fun G9f); frame rate (30 / 60 / Device, default 60: [performance.md](performance.md#frame-cap)); screen on in runs (On / Off, default On) |
+| Gameplay | draft timer (Off / Short / Standard / Long); *Hurry quiet waves* (on by default: the arena doubles its speed while nothing threatens the tower, [app.md](app.md), playtest-fun G2a) |
 | Motion | screen shake on/off; motion (Device / Reduced / Full) |
-| Full game | the plan (Full game, or Free: Regions 1–3); Restore purchase; between runs on free, a button to the paywall; in dev and debug builds, a Plan (dev) switch (Store / Free / Full) ([monetization.md](monetization.md)) |
+| Full game | the plan (Full game, or Free: Regions 1–4); Restore purchase; between runs on free, a button to the paywall; in dev and debug builds, a Plan (dev) switch (Store / Free / Full) ([monetization.md](monetization.md)) |
 | Save | between runs only (U12): copy save, save file, load save (paste or file, then confirm), restore one of the last three runs' backups; on Android, a line that Android backup carries the save (R9) ([save.md](save.md)) |
 | Progress | reset, between runs only, asking twice |
 

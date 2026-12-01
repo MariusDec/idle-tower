@@ -20,11 +20,15 @@ import type { Profile } from './profile';
 /** Which plan the player is on. Two, and no trial state. */
 export type Plan = 'free' | 'full';
 
-/** The last region the free plan plays: the Ashen Fields, the Drowned Mire, the Glass Wastes. */
-export const FREE_REGIONS = 3;
+/**
+ * The last region the free plan plays: the Ashen Fields, the Drowned Mire, the
+ * Glass Wastes and the Ember Rift. Four, so the Ember Rift's long wall is met
+ * before paying, not in the first paid hour (plans/playtest-fun-2026-12.md G7, D5 (b)).
+ */
+export const FREE_REGIONS = 4;
 
 /**
- * True for a place the free plan doesn't play: Regions 4–6, the Abyss (7)
+ * True for a place the free plan doesn't play: Regions 5–6, the Abyss (7)
  * and Boss Rush (8). The Abyss and Boss Rush sit past `FREE_REGIONS` by
  * index, so they need no case of their own (a test pins it).
  */
@@ -62,7 +66,7 @@ export function playableFrontier(profile: Profile, plan: Plan): RegionDef {
 /**
  * The region the purchase would open next, once it is earned: the first
  * paid region, while the free plan holds it shut. Null on the full plan, and
- * before the Prism falls. The Map's locked card, the results' prompt and the
+ * before Forgeheart falls. The Map's locked card, the results' prompt and the
  * explainer all ask this.
  */
 export function sealedRegion(profile: Profile, plan: Plan): RegionDef | null {

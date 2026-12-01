@@ -229,7 +229,7 @@ export function tickEnemies(run: RunState, dt: number): void {
       if (e.actTimer <= 0) {
         e.actTimer += verb.interval;
         const k = verb.shotSpeed / (d || 1);
-        run.shots.push({ x: e.x, y: e.y, px: e.x, py: e.y, vx: -e.x * k, vy: -e.y * k, damage: e.damage * e.fury, life: BALANCE.shots.life });
+        run.shots.push({ x: e.x, y: e.y, px: e.x, py: e.y, vx: -e.x * k, vy: -e.y * k, damage: e.damage * e.fury, life: BALANCE.shots.life, from: e.boss ? 'boss' : e.type });
         run.events.push({ kind: 'shot', x: e.x, y: e.y });
         if (verb.kind === 'squall' && run.wake?.storm) run.wake.storm.next -= verb.hasten;
       }

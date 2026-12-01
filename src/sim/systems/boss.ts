@@ -314,7 +314,7 @@ export function tickBoss(run: RunState, region: RegionDef, dt: number): void {
       }
       // The Thunderhead's bolt (plans/late-game/12 §7.1): lightning on the wall.
       if (p?.kind === 'bolt') {
-        hurtTower(run, p.damage * waveDamage(region, b.wave) * fury, 0, 0, null, 'storm');
+        hurtTower(run, p.damage * waveDamage(region, b.wave) * fury, 0, 0, null, 'storm', 'boss');
         run.events.push({ kind: 'strike', x: 0, y: 0, tower: true });
       }
     }
@@ -375,7 +375,7 @@ export function tickBoss(run: RunState, region: RegionDef, dt: number): void {
         const d = run.stats.radius + p.radius * 0.5;
         const x = Math.cos(a) * d;
         const y = Math.sin(a) * d;
-        run.pools.push({ x, y, radius: p.radius, dps: p.dps * waveDamage(region, b.wave) * fury, until: run.time + p.seconds, timer: POOL_TICK });
+        run.pools.push({ x, y, radius: p.radius, dps: p.dps * waveDamage(region, b.wave) * fury, until: run.time + p.seconds, timer: POOL_TICK, from: 'boss' });
         run.events.push({ kind: 'pool', x, y, radius: p.radius });
         break;
       }
@@ -483,7 +483,7 @@ export function tickPools(run: RunState, dt: number): void {
     p.timer -= dt;
     if (p.timer > 0) continue;
     p.timer += POOL_TICK;
-    hurtTower(run, p.dps * POOL_TICK, p.x, p.y, null, 'pools');
+    hurtTower(run, p.dps * POOL_TICK, p.x, p.y, null, 'pools', p.from ?? null);
   }
 }
 
@@ -548,7 +548,7 @@ export function reflectShot(run: RunState, e: Enemy, x: number, y: number): bool
   const speed = BALANCE.boss.reflectSpeed;
   run.shots.push({
     x: e.x, y: e.y, px: e.x, py: e.y, vx: (-e.x / d) * speed, vy: (-e.y / d) * speed,
-    damage: p.damage * waveDamage(runRegion(run), b.wave), life: BALANCE.shots.life,
+    damage: p.damage * waveDamage(runRegion(run), b.wave), life: BALANCE.shots.life, from: 'boss',
   });
   run.events.push({ kind: 'deflect', x, y });
   return true;
@@ -618,7 +618,7 @@ export function tickRings(run: RunState, dt: number): void {
     const d = Math.hypot(r.x, r.y);
     if (!r.hit && r.radius >= d - R) {
       r.hit = true;
-      hurtTower(run, r.damage, r.x, r.y, null, 'slams');
+      hurtTower(run, r.damage, r.x, r.y, null, 'slams', 'boss');
     }
     // Kept a little past the tower so the ring visibly rolls through it.
     if (r.radius < d + R * 3) run.rings[w++] = r;

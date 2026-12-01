@@ -14,7 +14,7 @@ export interface PaywallActions {
 
 /** What one purchase opens (plans/monetization.md §3.3), in three lines. */
 export const PAYWALL_LINES: readonly string[] = [
-  'Three more regions and the Blight',
+  'Two more regions and the Blight',
   'Act 2: pacts, the Abyss, Boss Rush, the Daily Omen',
   'Yours for good, offline, no ads',
 ];
@@ -38,7 +38,7 @@ export class Paywall {
     body.className = 'paywall';
     const lead = document.createElement('p');
     lead.className = 'modal-body paywall-lead';
-    lead.textContent = 'The first three regions are yours to keep. One purchase opens the rest of the tower.';
+    lead.textContent = 'The first four regions are yours to keep. One purchase opens the rest of the tower.';
     const list = document.createElement('ul');
     list.className = 'paywall-lines';
     for (const line of PAYWALL_LINES) {
@@ -83,7 +83,7 @@ export class Paywall {
     switch (result.status) {
       case 'purchased':
       case 'already-owned':
-        this.modal.show('The tower is yours', 'Ember Rift is open, and everything past it. Thank you for playing.', [
+        this.modal.show('The tower is yours', 'The Hollow is open, and everything past it. Thank you for playing.', [
           { label: 'Onward', primary: true, onClick: () => this.actions.opened() },
         ], 'paywall-done');
         return;

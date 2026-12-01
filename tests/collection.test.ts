@@ -191,7 +191,7 @@ describe('banking a boss (§4.6, §7.3)', () => {
     damageEnemy(run, bossBody(run)!, 1e12, false);
     run.outcome = { kind: 'retreat', wave: run.wave, time: run.time };
     const s = bankRun(p, run);
-    expect(s.boss).toEqual({ id: 'gatekeeper', killedIn: run.boss!.killedIn, first: true });
+    expect(s.boss).toEqual({ id: 'gatekeeper', killedIn: run.boss!.killedIn, first: true, hpLeft: 0, closest: false });
     expect(p.bosses.gatekeeper.kills).toBe(1);
     expect(p.ceremony).toBe('gatekeeper');
     expect(s.relics).toEqual([{ id: 'gatekeepers-seal', rank: 1 }]);

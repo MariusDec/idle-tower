@@ -311,3 +311,20 @@ describe('rifts: the journal (plans/late-game/02 §5)', () => {
     expect(s.activeOnly).toEqual([]);
   });
 });
+
+describe('a fill into a full ultimate (playtest-fun G9a)', () => {
+  it('Stillness’s fill is refused once the ultimate is full, and offered below it', () => {
+    const run = withRift('stillness');
+    run.ult.charge = 1;
+    expect(riftLegal(run, 1)).toBe('The ultimate is already full');
+    expect(riftLegal(run, 0)).toBeNull();
+    run.ult.charge = 0.5;
+    expect(riftLegal(run, 1)).toBeNull();
+  });
+
+  it('the Hollow Choir’s fill still counts when full: its faster charge is a gain', () => {
+    const run = withRift('hollow-choir');
+    run.ult.charge = 1;
+    expect(riftLegal(run, 0)).toBeNull();
+  });
+});

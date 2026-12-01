@@ -8,7 +8,7 @@ import { REGIONS } from '../content/regions';
 import { RELIC_BY_ID, RELIC_SETS, bossRelic, setOf } from '../content/relics';
 import { isCursed } from '../content/cursed';
 import type { AnomalyId, BossId, EnemyId, EvolutionId, FeatDef, FusionId, PassiveId, RelicId, RiftId, WeaponId } from '../content/types';
-import type { DamageBy, HurtBy, RunState } from '../sim/state';
+import type { DamageBy, HurtBy, HurtFrom, RunState } from '../sim/state';
 import { recordSecrets, type SecretsBanked } from './secrets';
 import {
   abyssOpen, act2Open, bossDown, frameUnlocked, gainRelic, wornCursed, hubUnlocks, regionUnlocked, relicSlots, rushOpen, setOwned, setRank, trophiesAt,
@@ -16,7 +16,7 @@ import {
 import { checkFeats } from './feats';
 import { foremanBuy } from './automation';
 import { trialsOpen, winTrial, type TrialPaid } from './trials';
-import { boardOpen, ensureBoard, pendingTier, settleContract, type ContractSettled } from './contracts';
+import { boardOpen, ensureBoard, ownedWeapons, pendingTier, settleContract, type ContractSettled } from './contracts';
 import { nextGoal, nodeStates, weaponOf, type ForgeGoal } from './forge';
 import { recordFarm } from './offline';
 import { burnBonus, type BurnTally } from './storedLight';
@@ -28,6 +28,7 @@ import type { Plan } from './plan';
 import { bankOmen, omenOpen, type OmenBanked } from './omen';
 import { pactLoad } from '../sim/pacts';
 import { BOSS_WAVE, regionAt, waveBonus } from '../sim/systems/waves';
+import { WEAPONS } from '../content/weapons';
 
 /** A record broken this run: the old value is shown struck through (§7.3). */
 export interface RecordBroken {
@@ -42,6 +43,19 @@ export interface BossResult {
   killedIn: number | null;
   /** True the first time this boss ever falls: the region's biggest moment (§7.3). */
   first: boolean;
+  /** Its HP share when the run ended: 0 if it fell (playtest-fun G4). */
+  hpLeft: number;
+  /** True when it stood, closer to falling than any earlier loss to it. */
+  closest: boolean;
+}
+
+/** What did most of a lost run's harm (playtest-fun G3), and the owned weapons that answer it. */
+export interface LossCause {
+  from: HurtFrom;
+  /** Its share of the damage the tower took, 0–1. */
+  share: number;
+  /** Owned weapons whose `counters` name it (an enemy only), in WEAPONS order. */
+  answers: WeaponId[];
 }
 
 /** The tower as the run left it (U3, U5): its weapons and passives, with their levels. */
@@ -98,6 +112,10 @@ export interface RunSummary {
   damageBy: Partial<Record<DamageBy, number>>;
   /** Damage taken, by what dealt it (U5): what wore the tower down. */
   takenBy: Partial<Record<HurtBy, number>>;
+  /** Damage taken, by the body that dealt it (playtest-fun G3). */
+  takenFrom: Partial<Record<HurtFrom, number>>;
+  /** A fallen region run's lesson (playtest-fun G3); null for any other run. */
+  cause: LossCause | null;
   wave: number;
   time: number;
   kills: number;
@@ -395,7 +413,13 @@ export function bankRun(
       rec.kills++;
       rec.fastest = rec.fastest === null ? b.killedIn : Math.min(rec.fastest, b.killedIn);
     }
-    boss = { id: b.id, killedIn: b.killedIn, first };
+    // How near it came (playtest-fun G4). A standing boss with no body (the
+    // Hollow King's crown down, his court alive) reads as untouched: 1 is the safe reading.
+    const body = b.killedIn === null ? run.enemies.find((e) => e.id === b.enemy) : undefined;
+    const hpLeft = b.killedIn !== null ? 0 : body ? Math.max(0, Math.min(1, body.hp / body.maxHp)) : 1;
+    const closest = b.killedIn === null && rec.closest !== undefined && hpLeft < rec.closest;
+    if (b.killedIn === null) rec.closest = Math.min(rec.closest ?? 1, hpLeft);
+    boss = { id: b.id, killedIn: b.killedIn, first, hpLeft, closest };
     if (first) {
       profile.ceremony = b.id;
       const relic = bossRelic(b.id);
@@ -500,6 +524,9 @@ export function bankRun(
     build: buildOf(run),
     damageBy: { ...run.damageBy },
     takenBy: { ...run.takenBy },
+    takenFrom: { ...run.takenFrom },
+    // The lesson is a region's: the Abyss, Boss Rush and an Omen have their own measures.
+    cause: run.outcome?.kind === 'fell' && !past ? lossCause(run.takenFrom, ownedWeapons(profile)) : null,
     wave,
     time,
     kills: run.kills,
@@ -542,6 +569,36 @@ export function bankRun(
 }
 
 /**
+ * The loss's lesson (playtest-fun G3): the body that did most of the harm,
+ * if one did at least `least` of it. Ties go to the first key met.
+ */
+export function mainCause(takenFrom: Partial<Record<HurtFrom, number>>, least = 0.4): { from: HurtFrom; share: number } | null {
+  let total = 0;
+  let top: HurtFrom | null = null;
+  for (const [k, v] of Object.entries(takenFrom) as [HurtFrom, number][]) {
+    if (!(v > 0)) continue;
+    total += v;
+    if (top === null || v > (takenFrom[top] ?? 0)) top = k;
+  }
+  if (top === null || total <= 0) return null;
+  const share = (takenFrom[top] ?? 0) / total;
+  return share >= least ? { from: top, share } : null;
+}
+
+/** The weapons in `owned` that answer an enemy (their `counters`), in WEAPONS order. */
+export function answersTo(enemy: EnemyId, owned: readonly WeaponId[]): WeaponId[] {
+  return WEAPONS.filter((w) => owned.includes(w.id) && w.counters.includes(enemy)).map((w) => w.id);
+}
+
+/** `mainCause` with the owned weapons that answer it: none for the boss or a rule. */
+export function lossCause(takenFrom: Partial<Record<HurtFrom, number>>, owned: readonly WeaponId[]): LossCause | null {
+  const top = mainCause(takenFrom);
+  if (!top) return null;
+  const answers = top.from === 'boss' || top.from === 'rule' ? [] : answersTo(top.from, owned);
+  return { ...top, answers };
+}
+
+/**
  * An Omen's summary (plans/late-game/11 §4.8): `bankOmen` keeps only what
  * is harmless, so everything else reads as nothing happened. The boss line
  * and the build still show.
@@ -558,6 +615,8 @@ function omenSummary(profile: Profile, run: RunState, newCards: readonly string[
     build: buildOf(run),
     damageBy: { ...run.damageBy },
     takenBy: { ...run.takenBy },
+    takenFrom: { ...(run.takenFrom ?? {}) },
+    cause: null,
     wave: omen.wave,
     time: run.outcome?.time ?? run.time,
     kills: run.kills,
@@ -573,7 +632,7 @@ function omenSummary(profile: Profile, run: RunState, newCards: readonly string[
     newCards: [...newCards],
     newRecipes: [],
     newFusions: [],
-    boss: b ? { id: b.id, killedIn: b.killedIn, first: false } : null,
+    boss: b ? { id: b.id, killedIn: b.killedIn, first: false, hpLeft: 0, closest: false } : null,
     relics: [],
     reliquaries: { claimed: 0, faded: 0 },
     anomaly: null,

@@ -131,6 +131,53 @@ export function plateauLine(s: Pick<RunSummary, 'wave' | 'plateau'>): string | n
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
+/** Milliseconds the results take no input after they open (playtest-fun G9c): a tap aimed at the run lands nowhere. */
+export const RESULTS_GUARD_MS = 450;
+
+/** A share as a whole percent that never reads 0% for a sliver (playtest-fun G4). */
+export function sharePct(x: number): string {
+  return `${Math.max(1, Math.ceil(x * 100))}%`;
+}
+
+/** "A", "A and B", "A, B and C". */
+function andList(names: readonly string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * The loss's lesson (playtest-fun G3), under the boss line: who did most of
+ * the harm, the enemy's own line on how to beat it, and the owned weapons
+ * that answer it. Null when no one body did most of it, or the run didn't fall.
+ */
+export function causeLine(s: Pick<RunSummary, 'cause' | 'regionId' | 'boss'>): string | null {
+  const c = s.cause;
+  if (!c) return null;
+  const pct = `${Math.round(c.share * 100)}%`;
+  if (c.from === 'boss') {
+    const name = s.boss ? BOSS_BY_ID[s.boss.id]?.name : undefined;
+    return name ? `${name} did most of the harm (${pct}).` : null;
+  }
+  if (c.from === 'rule') {
+    const rule = regionByIndex(s.regionId)?.rule;
+    return rule ? `${rule.name} did most of the harm (${pct}).` : null;
+  }
+  const def = ENEMY_BY_ID[c.from];
+  if (!def) return null;
+  const names = c.answers.map((id) => WEAPON_BY_ID[id]?.name).filter((n): n is string => !!n);
+  const answer = names.length > 0 ? ` ${andList(names)} answer${names.length === 1 ? 's' : ''} it.` : '';
+  return `The ${def.name} did most of the harm (${pct}). ${def.text}${answer}`;
+}
+
+/** The boss line for a fight (playtest-fun G4): how fast it fell, or how much of it was left. */
+export function bossLineText(b: NonNullable<RunSummary['boss']>): string {
+  const name = BOSS_BY_ID[b.id].name;
+  if (b.killedIn !== null) return `${b.first ? 'Region cleared! ' : ''}${name} fell in ${formatDuration(b.killedIn)}.`;
+  // Old summaries (and a fight that ended with no body) read as before.
+  if (!(b.hpLeft > 0 && b.hpLeft < 1)) return `${name} still stands.`;
+  return `${name} still stands · ${sharePct(b.hpLeft)} left${b.closest ? ' · closest yet' : ''}`;
+}
+
 /**
  * The results screen (§4.6). One screen, no failure language, read top to
  * bottom: the wave, the boss, three stats (kills, time held, shards), a
@@ -162,6 +209,10 @@ export class ResultsScreen {
   /** The hero number's count-up (plans/visual-identity.md §2.6), cancelled by a newer one. */
   private countUp = 0;
   private readonly bossLine: HTMLElement;
+  /** The tap guard's timer (G9c). */
+  private guard = 0;
+  /** The loss's lesson (playtest-fun G3). */
+  private readonly causeEl: HTMLElement;
   /** "New this run": records, rewards and discoveries, one tagged row each. */
   private readonly gains: HTMLElement;
   private readonly kills: HTMLElement;
@@ -214,6 +265,7 @@ export class ResultsScreen {
       <p class="results-headline"></p>
       <p class="results-plateau" hidden></p>
       <p class="results-boss" hidden></p>
+      <p class="results-cause" hidden></p>
       <div class="results-stats">
         <div><span class="results-stat-n results-kills"></span><span class="results-stat-l">Kills</span></div>
         <div><span class="results-stat-n results-time"></span><span class="results-stat-l">Held</span></div>
@@ -268,6 +320,7 @@ export class ResultsScreen {
     this.againFill = this.root.querySelector<SVGElement>('.results-again-fill')!;
     this.againLabel = q('.results-again-label');
     this.bossLine = q('.results-boss');
+    this.causeEl = q('.results-cause');
     this.gains = q('.results-gains');
     this.kills = q('.results-kills');
     this.time = q('.results-time');
@@ -375,12 +428,13 @@ export class ResultsScreen {
       this.bossLine.textContent = n >= s.abyss.start ? `Down to floor ${n} of the Abyss.` : `Floor ${s.abyss.start} holds.`;
       this.bossLine.classList.toggle('is-first', s.floorRecord !== null || s.stratumRecord !== null);
     } else if (b) {
-      const name = BOSS_BY_ID[b.id].name;
-      this.bossLine.textContent = b.killedIn === null
-        ? `${name} still stands.`
-        : `${b.first ? 'Region cleared! ' : ''}${name} fell in ${formatDuration(b.killedIn)}.`;
+      this.bossLine.textContent = bossLineText(b);
       this.bossLine.classList.toggle('is-first', b.first);
     }
+    // Why it fell (playtest-fun G3): the lesson, on the main screen, not two taps deep.
+    const cause = causeLine(s);
+    this.causeEl.hidden = cause === null;
+    this.causeEl.textContent = cause ?? '';
 
     // "New this run" (§7.3): records first, then what the run paid and opened up, then what it discovered.
     const fmtOver = (n: number): string => `+${formatNumber(n)}`;
@@ -491,9 +545,16 @@ export class ResultsScreen {
     this.paused = false;
     this.paintAgain();
     this.root.hidden = false;
+    // A tap meant for the ultimate as the tower fell must not land here (playtest-fun G9c):
+    // the screen takes no input for a moment. The countdown runs on regardless.
+    this.root.inert = true;
+    window.clearTimeout(this.guard);
+    this.guard = window.setTimeout(() => { this.root.inert = false; }, RESULTS_GUARD_MS);
   }
 
   hide(): void {
+    window.clearTimeout(this.guard);
+    this.root.inert = false;
     this.root.hidden = true;
     this.countdown = null;
     this.countUp++;

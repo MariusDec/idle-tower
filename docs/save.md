@@ -86,6 +86,11 @@ profile has, settings included.
 | 25 → 26 | R1 | the draft timer setting, runs per region (an old record counts as two) |
 | 26 → 27 | R5 | the 60 fps cap and keep-awake settings |
 | 27 → 28 | — | when each Forge weapon was bought (`forgedAt`, empty: nothing old is fresh; plans/forge-weapon-pacing.md) |
+| 28 → 29 | playtest-fun G2a, G9f | *Hurry quiet waves* (on) and damage numbers (`'on'`) |
+
+A run snapshot from before `RunState.takenFrom` (playtest-fun G3) resumes
+with an empty tally (`loadResume`), so that field needed no
+`SNAPSHOT_VERSION` bump.
 
 **Rules:** a rung writes literal values, never a call to today's defaults
 (those may change; the rung must not); and fields the player already set

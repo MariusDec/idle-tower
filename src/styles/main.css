@@ -846,6 +846,29 @@ body {
   text-shadow: var(--text-shadow);
 }
 
+/* "· 5 behind" (playtest-fun G1a): the tower falling behind, a wave before it tells. */
+.hud-overrun {
+  margin-left: var(--space-1);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  color: var(--warning);
+}
+
+/* Low HP (playtest-fun G1a): the bar breathes. Still under reduced motion. */
+.hud-hp.is-low .hud-hp-fill {
+  animation: hud-hp-low 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes hud-hp-low {
+  from { opacity: 1; }
+  to { opacity: 0.6; }
+}
+
+:root[data-motion='reduce'] .hud-hp.is-low .hud-hp-fill { animation: none; }
+
+/* Quiet waves hurried (playtest-fun G2a): the speed button fills with the accent's tint while it doubles. */
+.hud-speed.is-hurry { background: var(--accent-tint); }
+
 .hud-label {
   font-size: var(--fs-lg);
   font-weight: var(--fw-bold);
@@ -1873,6 +1896,13 @@ body {
   font-weight: var(--fw-bold);
   font-size: var(--fs-lg);
   color: var(--success);
+}
+
+/* A long press's purchase (playtest-fun G9e): how many levels it bought. */
+.forge-detail-bulk {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
 }
 
 /* Short of a cost: muted, not coloured (plans/visual-identity.md §2.3). */
@@ -3513,6 +3543,16 @@ body {
   color: var(--fx-gold);
 }
 
+/* The loss's lesson (playtest-fun G3): body text, not gold; a lesson, not a gain. */
+.results-cause {
+  margin: 0;
+  max-width: 32ch;
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+  text-align: center;
+  text-wrap: balance;
+}
+
 /* "New this run": one row per gain, the icon, the name (and a dimmer note),
    and on the right a tag saying what kind of gain it is. */
 .results-gains {
@@ -4317,6 +4357,14 @@ body {
 
 .rift-choice p {
   margin: 0;
+}
+
+/* The row's verb (playtest-fun G9b): an accent action at its foot, as a card's pick reads. */
+.rift-choice-take {
+  align-self: flex-end;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  color: var(--accent-text);
 }
 
 .rift-choice-text {

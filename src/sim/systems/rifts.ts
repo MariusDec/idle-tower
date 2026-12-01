@@ -339,12 +339,17 @@ export function riftLegal(run: RunState, index: number): string | null {
         if ((f.target === 'all' || f.target === 'weakest') && !unevolved.some((w) => w.level < max)) return 'No weapon to level';
         break;
       }
+      case 'ult':
+        // A fill into a full ultimate (playtest-fun G9a): refused only when the
+        // choice gives nothing else, so Stillness's "fills now, then charges no
+        // more" is greyed out, and the Hollow Choir's faster charge is not.
+        if (f.charge > 0 && run.ult.charge >= 1 && choice.effects.every(onlyUlt)) return 'The ultimate is already full';
+        break;
       case 'draft':
       case 'hurt':
       case 'heal':
       case 'horde':
       case 'charges':
-      case 'ult':
       case 'stun':
         break;
       default: {
@@ -354,6 +359,13 @@ export function riftLegal(run: RunState, index: number): string | null {
     }
   }
   return null;
+}
+
+/** An effect that only fills the ultimate, or slows its charge: no gain once it is full (G9a). */
+function onlyUlt(f: RiftEffect): boolean {
+  if (f.kind === 'ult') return true;
+  if (f.kind !== 'stat' || f.mod.key !== 'ultCharge') return false;
+  return (f.mod.mult ?? 1) <= 1 && (f.mod.pct ?? 0) <= 0 && (f.mod.add ?? 0) <= 0;
 }
 
 /** The unevolved weapon a "strongest" cost falls on: the highest level, the first mounted on a tie. */

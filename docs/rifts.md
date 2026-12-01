@@ -13,14 +13,14 @@ one (I9).
 | content | `content/types.ts` | `RiftDef`, `RiftEffect` (the closed union), `RiftSpan` |
 | content | `content/balance.ts` | `BALANCE.rifts`: rates, gap, caps, rarity weights, the window, the hurt floor |
 | content | `content/lint.ts` | `rifts`: word counts, 1–2 choices, real regions, ≥ 2 rifts per region, no level or boss swing on a common, a held rift names one region and each region holds at most one |
-| sim | `sim/systems/rifts.ts` | `tickRifts` (step 2b), `tapRift`, `chooseRift`, `riftLegal`, `applyRiftEffect` (the union's one consumer), `riftShardMult` |
+| sim | `sim/systems/rifts.ts` | `tickRifts` (step 2b), `tapRift`, `chooseRift`, `riftLegal` (a choice that can't apply now, greyed with its reason: no boss ahead, no weapon to level, or a fill into an already-full ultimate when the choice gives nothing else, playtest-fun G9a), `applyRiftEffect` (the union's one consumer), `riftShardMult` |
 | sim | `sim/stats.ts#runMods` | A taken rift's running `stat` effects on top of `run.mods`; `refreshStats`, the scorer and the build list read it |
 | sim | `sim/systems/draft.ts` | `tickDraft` waits while a rift is chosen; `forgedOffer` (Blood Price) |
 | meta | `meta/runConfig.ts#riftConfig` | Null before the Gatekeeper's first fall, in a Trial and in Boss Rush; `heldBeat` names the region's held rift owed (R2) |
 | meta | `meta/results.ts#recordRifts` | The journal (`profile.rifts`), the First Tear's lesson, `activeOnly` kind `'rift'` |
 | meta | `meta/collection.ts#riftJournal` | The Collection's Rifts page, grouped by region |
 | app | `App#syncRift`, `simSpeed` | The chip and panel; the arena stops while choosing and runs at 1× while a rift waits for an engaged player |
-| ui | `ui/claim.ts`, `ui/rift.ts`, `ui/hud.ts` | The canvas tap (44 px, never a pinch), the HUD chip, the offer panel |
+| ui | `ui/claim.ts`, `ui/rift.ts`, `ui/hud.ts` | The canvas tap (44 px, never a pinch), the HUD chip, the offer panel (each legal choice ends in a *Take* verb, playtest-fun G9b) |
 | render | `render/painters/rift.ts` | The tear: its width is its timer; rarity is colour and shape |
 
 ## The roll

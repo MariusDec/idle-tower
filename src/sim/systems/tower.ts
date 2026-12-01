@@ -2,7 +2,7 @@ import { ABYSS_INDEX } from '../../content/abyss';
 import { BALANCE } from '../../content/balance';
 import { BOSS_BY_ID } from '../../content/bosses';
 import { frameById } from '../../content/frames';
-import type { Enemy, HurtBy, RunState } from '../state';
+import type { Enemy, HurtBy, HurtFrom, RunState } from '../state';
 import { damageEnemy, targetable, wallRune } from './combat';
 import { mitigate } from './damage';
 import { runRegion, waveDamage } from './waves';
@@ -33,7 +33,17 @@ function bossRage(run: RunState, source: Enemy): number {
   return base > 0 ? Math.max(1, source.damage / base) : 1;
 }
 
-export function hurtTower(run: RunState, raw: number, x: number, y: number, source: Enemy | null, by: HurtBy): number {
+/**
+ * The one way the tower takes damage. `from` names who dealt it, for the
+ * loss's lesson (playtest-fun G3): it defaults to the source's type (or
+ * 'boss'), and is passed apart from `source` for hits with no source (a
+ * blast, a shot, a storm), because a source changes the hit (Rampart caps
+ * it, Warding Salt slows it). It only feeds `run.takenFrom`.
+ */
+export function hurtTower(
+  run: RunState, raw: number, x: number, y: number, source: Enemy | null, by: HurtBy,
+  from: HurtFrom | null = source ? (source.boss ? 'boss' : source.type) : null,
+): number {
   const t = run.tower;
   if (run.time < t.invulnUntil) {
     // Aegis (§11.6): the hit is turned away, and a contact hit goes back.
@@ -70,6 +80,7 @@ export function hurtTower(run: RunState, raw: number, x: number, y: number, sour
     source.slowUntil = run.time + R.saltSeconds;
   }
   run.takenBy[by] = (run.takenBy[by] ?? 0) + Math.min(amount, Math.max(0, t.hp));
+  if (from) run.takenFrom[from] = (run.takenFrom[from] ?? 0) + Math.min(amount, Math.max(0, t.hp));
   t.hp -= amount;
   t.hurtTick = run.tick;
   t.hurtAt = run.time;
@@ -101,7 +112,7 @@ export function tickShots(run: RunState, dt: number): void {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     if (Math.hypot(s.x, s.y) <= R) {
-      hurtTower(run, s.damage, s.x, s.y, null, 'shots');
+      hurtTower(run, s.damage, s.x, s.y, null, 'shots', s.from ?? null);
       continue;
     }
     if (s.life > 0) run.shots[w++] = s;

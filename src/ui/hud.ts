@@ -6,13 +6,25 @@ import { RUSH_STAGES } from '../content/rush';
 import { frameById } from '../content/frames';
 import { pactLoad } from '../sim/pacts';
 import { phasesOf } from '../sim/systems/boss';
-import { BOSS_WAVE, runRegion, runWave } from '../sim/systems/waves';
+import { BOSS_WAVE, carried, runRegion, runWave } from '../sim/systems/waves';
+import { BALANCE } from '../content/balance';
 import { formatDuration, formatNumber, hpShown } from '../core/format';
 import type { WeaponId } from '../content/types';
 import { buildOf } from '../meta/results';
 import { buildChips, buildKey, formChip, formKey } from './build';
 import { setAriaLabel, setStyle, setText, toggleClass } from './dom';
 import { icon, iconMarkup } from './icon';
+
+/**
+ * The HUD's warning (playtest-fun G1a): bodies carried from earlier waves,
+ * once there are `BALANCE.ui.overrun` of them; null while calm, and while a
+ * boss stands (its bar says enough).
+ */
+export function overrunCount(run: RunState): number | null {
+  if (run.boss && run.boss.killedIn === null) return null;
+  const n = carried(run);
+  return n >= BALANCE.ui.overrun ? n : null;
+}
 
 /**
  * The battle HUD (§10.1): HP, wave, region and the run's shards on top, and
@@ -56,6 +68,12 @@ export class Hud {
   private readonly root: HTMLElement;
   private readonly wave: HTMLElement;
   private readonly hpFill: HTMLElement;
+  /** "· 5 behind" (playtest-fun G1a): bodies carried from earlier waves. */
+  private readonly overrun: HTMLElement;
+  /** The HP bar, which pulses under `BALANCE.ui.lowHp`. */
+  private readonly hpBar: HTMLElement;
+  /** The speed as last set, so hurrying can show over it. */
+  private speedShown = { current: 1, hurry: 1 };
   private readonly hpText: HTMLElement;
   private readonly level: HTMLElement;
   private readonly xpFill: HTMLElement;
@@ -93,7 +111,7 @@ export class Hud {
     this.root.innerHTML = `
       <div class="hud-top">
         <div class="hud-row hud-head">
-          <div class="hud-wave"><span class="hud-label hud-wave-label">Wave</span> <span class="hud-wave-n">1</span></div>
+          <div class="hud-wave"><span class="hud-label hud-wave-label">Wave</span> <span class="hud-wave-n">1</span><span class="hud-overrun" hidden></span></div>
           <button type="button" class="hud-pause" aria-label="Pause">${iconMarkup('io-pause')}</button>
         </div>
         <div class="hud-hp" role="meter" aria-label="Tower health">
@@ -135,6 +153,8 @@ export class Hud {
         <div class="hud-xp" role="meter" aria-label="Experience"><div class="hud-xp-fill"></div></div>
       </div>`;
     this.wave = this.root.querySelector('.hud-wave-n')!;
+    this.overrun = this.root.querySelector('.hud-overrun')!;
+    this.hpBar = this.root.querySelector('.hud-hp')!;
     this.hpFill = this.root.querySelector('.hud-hp-fill')!;
     this.hpText = this.root.querySelector('.hud-hp-text')!;
     this.level = this.root.querySelector('.hud-level-n')!;
@@ -223,9 +243,27 @@ export class Hud {
   /** The speed toggle (§6.2): hidden until Overdrive is owned. */
   setSpeed(max: number, current: number): void {
     this.speed.hidden = max <= 1;
-    setText(this.speed, `${current}×`);
-    setAriaLabel(this.speed, `Game speed ${current}×`);
-    toggleClass(this.speed, 'is-fast', current > 1);
+    this.speedShown = { current, hurry: 1 };
+    this.drawSpeed();
+  }
+
+  /**
+   * Quiet waves hurried (playtest-fun G2a): the button shows the speed the
+   * arena plays at, so the player sees why it's fast. 1 when not hurrying.
+   */
+  setHurry(factor: number): void {
+    if (factor === this.speedShown.hurry) return;
+    this.speedShown = { ...this.speedShown, hurry: factor };
+    this.drawSpeed();
+  }
+
+  private drawSpeed(): void {
+    const { current, hurry } = this.speedShown;
+    const shown = current * hurry;
+    setText(this.speed, `${shown}×`);
+    setAriaLabel(this.speed, hurry > 1 ? `Game speed ${current}×, hurrying` : `Game speed ${current}×`);
+    toggleClass(this.speed, 'is-fast', shown > 1);
+    toggleClass(this.speed, 'is-hurry', hurry > 1);
   }
 
   /** The Autocaster switch (§6.2): hidden until it is owned, lit while it is on. */
@@ -329,6 +367,11 @@ export class Hud {
     const max = run.stats.maxHp;
     const frac = max > 0 ? hp / max : 0;
     setStyle(this.hpFill, 'transform', `scaleX(${frac.toFixed(3)})`);
+    // Falling behind (playtest-fun G1a): said a wave before it kills, and the bar pulses when low.
+    const behind = overrunCount(run);
+    this.overrun.hidden = behind === null;
+    if (behind !== null) setText(this.overrun, ` · ${behind} behind`);
+    toggleClass(this.hpBar, 'is-low', hp > 0 && frac < BALANCE.ui.lowHp);
     setText(this.hpText, `${formatNumber(hpShown(hp, max))} / ${formatNumber(Math.round(max))}`);
 
     setText(this.level, String(run.level));

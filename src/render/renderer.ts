@@ -8,7 +8,7 @@ import { RUSH_STAGES } from '../content/rush';
 import { formatDuration } from '../core/format';
 import type { RunState } from '../sim/state';
 import { Camera, PIXEL_BUDGET, regionWidth, stageOval } from './camera';
-import { Effects } from './effects';
+import { Effects, critShown, type DamageNumberMode } from './effects';
 import { FX, GROUND, INK, RARITY, lighten, mix, setPaletteMode, withAlpha, type PaletteMode } from './palette';
 import { paintDark, paintGates, paintGround, paintIceCracks, paintOrbitRings, paintRim, paintSky, type WorldBox } from './painters/arena';
 import { STRATUM_BY_ID, stratumTitle, type StratumDef } from '../content/strata';
@@ -21,7 +21,7 @@ import { paintArsenal, paintFires, paintRunes, paintStatus } from './painters/ar
 import { paintAegis, paintBoss, paintCourt, paintFacets, paintPlates, paintPools, paintRings, paintShots, paintWeakPoint } from './painters/bosses';
 import { mirrorFacets, phasesOf, weakPoint } from '../sim/systems/boss';
 import { SECRET_BY_ID } from '../content/secrets';
-import { runRegion } from '../sim/systems/waves';
+import { runRegion, runWave, waveHp } from '../sim/systems/waves';
 import { mountOf } from '../sim/systems/arms';
 import { WEAPON_BY_ID } from '../content/weapons';
 import { PLAIN_LOOK, paintRangeRing, paintTower, type Mount, type TowerLook } from './painters/tower';
@@ -136,6 +136,8 @@ export class Renderer {
   private benchMotion: 'off' | 'base' | 'lean' | null = null;
   /** The settings' text size, for the banners and damage numbers. */
   private textScale = 1;
+  /** Crit numbers drawn (playtest-fun G9f). */
+  private damageNumbers: DamageNumberMode = 'on';
   /** The palette the canvas wears, and its baked sprites were drawn in. */
   private palette: PaletteMode = 'standard';
   /** The sky's last stop: the region's last light, as the page's ground wears it (set by the app). */
@@ -249,6 +251,11 @@ export class Renderer {
   }
 
   /** The settings' text size, applied to text painted on the canvas. */
+  /** Which crit numbers to draw (playtest-fun G9f): all, big hits only, or none. */
+  setDamageNumbers(mode: DamageNumberMode): void {
+    this.damageNumbers = mode;
+  }
+
   setTextScale(scale: number): void {
     this.textScale = scale;
     this.dirty = true;
@@ -370,7 +377,9 @@ export class Renderer {
       switch (ev.kind) {
         case 'hit':
           this.effects.hitSparks(ev.x, ev.y, ev.crit ? FX.gold : FX.arcane, ev.crit);
-          if (ev.crit) this.effects.critNumber(ev.x, ev.y, ev.amount);
+          if (ev.crit && critShown(this.damageNumbers, ev.amount, waveHp(runRegion(run), runWave(run)))) {
+            this.effects.critNumber(ev.x, ev.y, ev.amount);
+          }
           break;
         case 'kill':
           this.effects.deathBurst(ev.x, ev.y, ENEMY_BY_ID[ev.enemy].color, ev.radius);

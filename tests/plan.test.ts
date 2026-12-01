@@ -35,9 +35,9 @@ function cleared(upTo: number): Profile {
 const firstKill = { boss: { first: true } } as unknown as RunSummary;
 
 describe('the plan (plans/monetization.md §2.1)', () => {
-  it('frees Regions 1–3 and charges for everything past them, the Abyss and Boss Rush included', () => {
-    expect(FREE_REGIONS).toBe(3);
-    for (const r of REGIONS) expect(regionPaid(r.index), r.name).toBe(r.index > 3);
+  it('frees Regions 1–4 and charges for everything past them, the Abyss and Boss Rush included', () => {
+    expect(FREE_REGIONS).toBe(4);
+    for (const r of REGIONS) expect(regionPaid(r.index), r.name).toBe(r.index > 4);
     // No special case: the Abyss and Boss Rush sit past the gate by index.
     expect(ABYSS_INDEX).toBeGreaterThan(FREE_REGIONS);
     expect(RUSH_INDEX).toBeGreaterThan(FREE_REGIONS);
@@ -46,30 +46,32 @@ describe('the plan (plans/monetization.md §2.1)', () => {
     expect(planAllows('full', ABYSS_INDEX)).toBe(true);
   });
 
-  it('is earned and allowed: the Prism down earns Ember Rift, and only the full plan plays it', () => {
-    const p = cleared(3);
-    expect(regionUnlocked(p, 4)).toBe(true);
-    expect(regionPlayable(p, 4, 'full')).toBe(true);
-    expect(regionPlayable(p, 4, 'free')).toBe(false);
-    for (const i of [1, 2, 3]) expect(regionPlayable(p, i, 'free')).toBe(true);
+  it('is earned and allowed: Forgeheart down earns the Hollow, and only the full plan plays it', () => {
+    const p = cleared(4);
+    expect(regionUnlocked(p, 5)).toBe(true);
+    expect(regionPlayable(p, 5, 'full')).toBe(true);
+    expect(regionPlayable(p, 5, 'free')).toBe(false);
+    for (const i of [1, 2, 3, 4]) expect(regionPlayable(p, i, 'free')).toBe(true);
+    // The Ember Rift is free: its wall is met before paying (playtest-fun G7, D5).
+    expect(regionPlayable(cleared(3), 4, 'free')).toBe(true);
     // Not earned is not playable on any plan.
     expect(regionPlayable(cleared(1), 3, 'full')).toBe(false);
   });
 
   it('stops the frontier at the gate on free, and leaves `frontier` itself alone', () => {
-    const p = cleared(3);
-    expect(frontier(p).index).toBe(4);
-    expect(playableFrontier(p, 'full').index).toBe(4);
-    expect(playableFrontier(p, 'free').index).toBe(3);
+    const p = cleared(4);
+    expect(frontier(p).index).toBe(5);
+    expect(playableFrontier(p, 'full').index).toBe(5);
+    expect(playableFrontier(p, 'free').index).toBe(4);
     expect(playableFrontier(cleared(1), 'free').index).toBe(2);
   });
 
-  it('names the sealed region only on free, and only once the Prism has fallen', () => {
-    expect(sealedRegion(cleared(2), 'free')).toBeNull();
-    expect(sealedRegion(cleared(3), 'free')?.name).toBe('Ember Rift');
-    expect(sealedRegion(cleared(3), 'full')).toBeNull();
-    // A refunded player deep in the game still sees one door: Ember Rift.
-    expect(sealedRegion(cleared(6), 'free')?.index).toBe(4);
+  it('names the sealed region only on free, and only once Forgeheart has fallen', () => {
+    expect(sealedRegion(cleared(3), 'free')).toBeNull();
+    expect(sealedRegion(cleared(4), 'free')?.name).toBe('The Hollow');
+    expect(sealedRegion(cleared(4), 'full')).toBeNull();
+    // A refunded player deep in the game still sees one door: the Hollow.
+    expect(sealedRegion(cleared(6), 'free')?.index).toBe(5);
   });
 
   it('keeps Act 2 and the Constellations behind the purchase', () => {
@@ -84,11 +86,11 @@ describe('the plan (plans/monetization.md §2.1)', () => {
 
 describe('clampToPlan (a downgrade, or boot on free)', () => {
   it('moves a next run past the gate back to the furthest free region', () => {
-    for (const where of [4, 5, 6, ABYSS_INDEX, RUSH_INDEX]) {
+    for (const where of [5, 6, ABYSS_INDEX, RUSH_INDEX]) {
       const p = cleared(6);
       p.region = where;
       expect(clampToPlan(p, 'free'), String(where)).toBe(true);
-      expect(p.region).toBe(3);
+      expect(p.region).toBe(4);
     }
   });
 
@@ -113,38 +115,38 @@ describe('clampToPlan (a downgrade, or boot on free)', () => {
 
 describe('the doors (plans/monetization.md §2.2)', () => {
   it('Frontier March stops at the gate on free', () => {
-    const p = cleared(3);
+    const p = cleared(4);
     p.forge['frontier-march'] = 1;
-    p.region = 3;
+    p.region = 4;
     expect(marchOn(p, firstKill, 'free')).toBe(false);
-    expect(p.region).toBe(3);
-    expect(marchOn(p, firstKill)).toBe(true);
     expect(p.region).toBe(4);
+    expect(marchOn(p, firstKill)).toBe(true);
+    expect(p.region).toBe(5);
   });
 
   it('a Trial past the gate is not taken on free', () => {
     const p = cleared(6);
     for (let i = 0; i < 4; i++) p.regions[i + 2] = { bestWave: 25, runs: 5 };
-    expect(chooseTrial(p, 'storm-in-the-rift', 'free')).toBe(false);
+    expect(chooseTrial(p, 'alone-in-the-dark', 'free')).toBe(false);
     expect(p.trial).toBeNull();
-    expect(chooseTrial(p, 'two-hands', 'free')).toBe(true);
-    expect(p.region).toBe(3);
-    expect(chooseTrial(p, 'storm-in-the-rift', 'full')).toBe(true);
+    expect(chooseTrial(p, 'storm-in-the-rift', 'free')).toBe(true);
     expect(p.region).toBe(4);
+    expect(chooseTrial(p, 'alone-in-the-dark', 'full')).toBe(true);
+    expect(p.region).toBe(5);
   });
 
   it('the Next goal never points past the gate on free', () => {
-    const p = cleared(3);
+    const p = cleared(4);
     // Nothing affordable to crowd it out: the frontier's boss line is what's left.
     p.shards = 0;
-    expect(hubGoal(p)?.text).toMatch(/Forgeheart/);
-    expect(hubGoal(p, 'free')?.text ?? '').not.toMatch(/Forgeheart/);
+    expect(hubGoal(p)?.text).toMatch(/Hollow King/);
+    expect(hubGoal(p, 'free')?.text ?? '').not.toMatch(/Hollow King/);
   });
 
-  it('the locked card’s explainer tells once the Prism falls on free, and Act 2’s wait', () => {
-    expect(explainersFor(cleared(3), 'map', 'free').map((e) => e.id)).toContain('sealed');
-    expect(explainersFor(cleared(3), 'map', 'full').map((e) => e.id)).not.toContain('sealed');
-    expect(explainersFor(cleared(2), 'map', 'free').map((e) => e.id)).not.toContain('sealed');
+  it('the locked card’s explainer tells once Forgeheart falls on free, and Act 2’s wait', () => {
+    expect(explainersFor(cleared(4), 'map', 'free').map((e) => e.id)).toContain('sealed');
+    expect(explainersFor(cleared(4), 'map', 'full').map((e) => e.id)).not.toContain('sealed');
+    expect(explainersFor(cleared(3), 'map', 'free').map((e) => e.id)).not.toContain('sealed');
     const deep = cleared(6);
     expect(explainersFor(deep, 'map', 'free').map((e) => e.id)).not.toContain('abyss');
     expect(explainersFor(deep, 'pacts', 'free')).toEqual([]);

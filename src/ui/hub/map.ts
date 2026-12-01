@@ -18,6 +18,7 @@ import type { Profile } from '../../meta/profile';
 import { abyssPlayable, act2Playable, planAllows, type Plan } from '../../meta/plan';
 import { motionReduced, setStyle } from '../dom';
 import { icon } from '../icon';
+import { sharePct } from '../results';
 
 /** What a Trial pays (N5), in a few words. */
 function rewardText(r: TrialReward): string {
@@ -126,7 +127,7 @@ export class MapView {
     for (const r of ACT1_REGIONS) {
       if (regionUnlocked(profile, r.index) && !planAllows(plan, r.index)) {
         // Earned, past the gate (plans/monetization.md §3.1): visible but sealed, and the paywall's door.
-        // Nothing past it shows: the fog keeps Regions 5–6 as it always has.
+        // Nothing past it shows: the fog keeps Region 6 as it always has.
         items.push(this.sealed(r));
         break;
       }
@@ -383,9 +384,7 @@ export class MapView {
     const trophy = document.createElement('p');
     trophy.className = 'map-region-trophy';
     trophy.append(icon(boss.icon));
-    trophy.append(rec?.kills
-      ? ` ${boss.name} · fastest ${formatDuration(rec.fastest ?? 0)}`
-      : ` ${boss.name} · ${rec ? 'stands' : 'unseen'}`);
+    trophy.append(` ${bossTrophyText(boss.name, rec)}`);
 
     const rule = document.createElement('p');
     rule.className = 'map-region-rule';
@@ -523,4 +522,14 @@ export class MapView {
     li.append(icon('locked-fortress'), h, p);
     return li;
   }
+}
+
+/**
+ * A region card's boss line: its fastest fall; else how close a run has come
+ * (playtest-fun G4), or that it stands; else unseen.
+ */
+export function bossTrophyText(name: string, rec: Profile['bosses'][string] | undefined): string {
+  if (rec?.kills) return `${name} · fastest ${formatDuration(rec.fastest ?? 0)}`;
+  if (!rec) return `${name} · unseen`;
+  return rec.closest !== undefined && rec.closest < 1 ? `${name} · closest ${sharePct(rec.closest)}` : `${name} · stands`;
 }

@@ -23,7 +23,7 @@ numbers are `BALANCE.wake`.
 Rush now open on the Thunderhead's first fall (`abyssOpen`), not the
 Blight's. Pacts, Starlight, the Constellations and the Omen still open with
 `act2Open`. On the free plan the Wake is behind the purchase, like Regions
-4–6 ([monetization.md](monetization.md)).
+5–6 ([monetization.md](monetization.md)).
 
 **Starlight in the Wake.** Heat records there pay ×0.5
 (`BALANCE.wake.heatStarlight`, `recordStarlight`). Each Wake boss's first

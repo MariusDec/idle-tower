@@ -167,6 +167,7 @@ export function createRun(config: RunConfig, seed: number): RunState {
     killsBy: {},
     damageBy: {},
     takenBy: {},
+    takenFrom: {},
     rng: root.state,
     streams: {
       waves: root.split('waves').state,

@@ -739,6 +739,15 @@ export const BALANCE = {
     /** A wave counts as played after a touch this recent, in wall seconds. */
     engagedSeconds: 30,
   },
+  /**
+   * The run's warnings (playtest-fun G1a, G1b): presentation only, never read
+   * by the sim. `overrun`: bodies carried from earlier waves before the HUD
+   * says "· N behind". `lowHp`: the HP share under which the bar pulses.
+   * `lastLight`: the HP share whose first dip slows the arena for a beat.
+   * `bigHit`: a crit shows under "Big hits" only above this share of the
+   * wave's body HP (G9f).
+   */
+  ui: { overrun: 4, lowHp: 0.3, lastLight: 0.25, bigHit: 0.05 },
   /** Engineering's automation (§6.2). */
   automation: {
     /** Seconds after the results before auto-restart starts the next run. */

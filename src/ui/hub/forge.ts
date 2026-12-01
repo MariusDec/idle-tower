@@ -12,7 +12,8 @@ import { WEAPON_BY_ID } from '../../content/weapons';
 import { WISHLIST_MAX } from '../../meta/automation';
 import type { Profile } from '../../meta/profile';
 import { STAR_WEB } from '../../meta/stars';
-import type { NodeState, Web } from '../../meta/web';
+import { affordableLevels, type NodeState, type Web } from '../../meta/web';
+import { bindLongPress } from '../longPress';
 import { settled, switchRow } from '../controls';
 import { motionReduced, setText } from '../dom';
 import { icon, iconMarkup, iconUse } from '../icon';
@@ -39,6 +40,9 @@ const FIT_MAX = 1.2;
 const FIT_PAD = 32;
 /** Gap between a node's edge and its level label, world units. */
 const LABEL_GAP = 12;
+
+/** Most levels a long press on Upgrade buys at once (playtest-fun G9e). */
+export const BULK_BUY = 10;
 
 export interface ForgeActions {
   buy(id: string): boolean;
@@ -472,6 +476,9 @@ export class WebView<N extends WebNodeDef> {
 
   /** The card for the selected node: what it does, what it costs, Buy or Refund. */
   private renderDetail(): void {
+    // The old card's hold-to-buy goes with it: its window listeners must not pile up.
+    this.unbindBulk?.();
+    this.unbindBulk = null;
     const p = this.profile;
     const id = this.selected;
     this.empty.hidden = !!(p && id);
@@ -548,9 +555,18 @@ export class WebView<N extends WebNodeDef> {
       const verb = level >= n.maxLevel ? this.src.beyond.verb : level > 0 ? 'Upgrade' : 'Buy';
       buy.innerHTML = `<span class="forge-buy-verb">${verb}</span>${iconMarkup(this.src.currencyIcon)}<span>${formatNumber(cost)}</span>`;
       buy.setAttribute('aria-label', `${verb} for ${formatNumber(cost)} ${this.src.currencyName.toLowerCase()}`);
-      buy.addEventListener('click', () => this.buy(id));
+      buy.addEventListener('click', () => {
+        // The click a long press leaves behind is swallowed by the helper; this is a plain tap.
+        if (!buy.classList.contains('is-long-press')) this.buy(id);
+      });
       if (!web.isBuyable(p, id)) buy.disabled = true;
       actions.append(buy);
+      // Hold to buy many (playtest-fun G9e): up to BULK_BUY levels, as many as the wallet holds.
+      const many = buy.disabled ? 0 : affordableLevels(web, p, id, BULK_BUY);
+      if (many > 1) {
+        buy.title = `Hold to buy ${many} levels`;
+        this.unbindBulk = bindLongPress(buy, { onLongPress: () => this.buyMany(id) });
+      }
       // Short of the cost: say how far, never a red "can't" (plans/visual-identity.md §8.3).
       const short = cost - this.src.wallet(p);
       if (web.isBuyable(p, id) && short > 0) {
@@ -663,6 +679,28 @@ export class WebView<N extends WebNodeDef> {
       return `${STAT_LABEL[k]} ${next ? `${a} → ${statTotal(k, next, asFactor)}` : a}`;
     }).join(' · ') + (switchable ? (off(n.id) ? ' (if on)' : ' (if off)') : '');
     return line;
+  }
+
+  /**
+   * A long press on Upgrade (playtest-fun G9e): buys level after level, up to
+   * BULK_BUY, while the wallet holds; then redraws once, and says how many.
+   */
+  /** The open card's hold-to-buy binding (G9e), released when the card redraws. */
+  private unbindBulk: (() => void) | null = null;
+
+  private buyMany(id: string): void {
+    let n = 0;
+    while (n < BULK_BUY && this.actions.buy(id)) n++;
+    if (n === 0) return;
+    this.redraw();
+    this.renderDetail();
+    this.focusCard(id);
+    this.ripple(id);
+    const said = document.createElement('p');
+    said.className = 'forge-detail-bulk';
+    said.setAttribute('role', 'status');
+    said.textContent = `Bought ${n} level${n === 1 ? '' : 's'}`;
+    this.detail.querySelector('.forge-detail-actions')?.append(said);
   }
 
   private buy(id: string): void {

@@ -128,6 +128,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // v28 (plans/forge-weapon-pacing.md): when each Forge weapon was bought. Empty: no weapon
   // bought before the update is fresh, so nothing an old save owns is locked behind one.
   27: (raw) => ({ ...raw, version: 28, forgedAt: {} }),
+  // v29 (plans/playtest-fun-2026-12.md G2a, G9f): quiet waves hurried, and every crit number drawn, as a new profile starts.
+  28: (raw) => ({ ...raw, version: 29, settings: { hurry: true, damageNumbers: 'on', ...(raw.settings as object) } }),
 };
 
 export class MigrationError extends Error {}

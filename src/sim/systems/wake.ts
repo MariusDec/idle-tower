@@ -173,7 +173,7 @@ export function stormTargets(run: RunState, n: number): Enemy[] {
  */
 function strike(run: RunState, region: RegionDef, rule: Extract<RegionRule, { kind: 'storm' }>, forks: number): void {
   if (conducting(run)) {
-    hurtTower(run, rule.wall * waveDamage(region, run.wave), 0, 0, null, 'storm');
+    hurtTower(run, rule.wall * waveDamage(region, run.wave), 0, 0, null, 'storm', 'rule');
     run.events.push({ kind: 'strike', x: 0, y: 0, tower: true });
     return;
   }

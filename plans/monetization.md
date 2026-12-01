@@ -1,4 +1,9 @@
-# Monetization: Regions 1–3 free, one purchase opens the rest
+# Monetization: Regions 1–4 free, one purchase opens the rest
+
+> **Changed 2026-12-01** (plans/playtest-fun-2026-12.md G7, D5 (b)): the
+> free plan now runs through Region 4, the Ember Rift. Where this plan says
+> Regions 1–3 / `FREE_REGIONS = 3`, read 1–4 / 4; the paid part is Regions
+> 5–6 and Act 2.
 
 **Status:** 2026-11-22. Built (see `docs/monetization.md`), decisions
 settled the same day. Left for a human: the RevenueCat project and Play

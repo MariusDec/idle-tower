@@ -112,8 +112,8 @@ export const EXPLAINERS: readonly ExplainerDef[] = [
     // The free plan's gate (plans/monetization.md §3.5): told once, when the locked card first shows.
     id: 'sealed', view: 'map', title: 'The rest of the tower',
     lines: [
-      'The first three regions are yours to keep, with their bosses, Trials, relics and trophies, and the Forge and Feats go on growing.',
-      'Ember Rift and everything past it open with one purchase: three more regions, the Blight, and all of Act 2. Yours for good, offline, with no ads.',
+      'The first four regions are yours to keep, with their bosses, Trials, relics and trophies, and the Forge and Feats go on growing.',
+      'The Hollow and everything past it open with one purchase: two more regions, the Blight, and all of Act 2. Yours for good, offline, with no ads.',
     ],
   },
   {

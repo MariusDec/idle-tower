@@ -249,3 +249,14 @@ export class Web<N extends WebNodeDef> {
     return this.spec.nodes.filter((n) => (owned[n.id] ?? 0) > 0).map((n) => ({ node: n, level: owned[n.id] }));
   }
 }
+
+/**
+ * How many levels of a node `profile` could buy one after another, up to
+ * `cap` (playtest-fun G9e: a long press on Upgrade). Pure: it buys on a copy.
+ */
+export function affordableLevels<N extends WebNodeDef>(web: Web<N>, profile: Profile, id: string, cap: number): number {
+  const copy = structuredClone(profile);
+  let n = 0;
+  while (n < cap && web.buy(copy, id)) n++;
+  return n;
+}

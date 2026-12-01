@@ -163,6 +163,9 @@ export async function loadResume(profile: Profile, store: SaveStore = getSaveSto
     if (snap.version !== SNAPSHOT_VERSION || snap.profile !== profile.createdAt) throw new Error('stale snapshot');
     if (snap.runs !== profile.records.runs) throw new Error('run already banked');
     if (!isRunState(snap.run)) throw new Error('not a run');
+    // A run saved before the harm's tally (playtest-fun G3) gains an empty one, rather than a
+    // SNAPSHOT_VERSION bump that would drop the player's run in progress.
+    snap.run.takenFrom ??= {};
     return { run: snap.run, burn: isBurn(snap.burn) ? snap.burn : null };
   } catch (err) {
     console.warn('[save] run snapshot dropped', err);

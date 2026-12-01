@@ -1,6 +1,6 @@
 import type { Profile } from '../../meta/profile';
 import { formatDuration, formatNumber } from '../../core/format';
-import { hubUnlocks, inAbyss, inRush, selectedFrame, selectedRegion, type HubUnlocks } from '../../meta/collection';
+import { bossDown, hubUnlocks, inAbyss, inRush, selectedFrame, selectedRegion, type HubUnlocks } from '../../meta/collection';
 import { act2Playable, hubUnlocksFor, type Plan } from '../../meta/plan';
 import { RUSH_STAGES } from '../../content/rush';
 import { BOSS_WAVE } from '../../sim/systems/waves';
@@ -145,6 +145,11 @@ function tabButton(view: HubView, label: string, glyph: IconId): HTMLButtonEleme
  * Forge, Map, Collection and Feats behind bottom tabs. The Run button is
  * always on screen.
  */
+/** The hub's line under the title (playtest-fun G9d): Act 1's, until the Blight falls. */
+export function hubTagline(profile: Profile): string {
+  return bossDown(profile, 'blight') ? 'The Blight has fallen. Past it, the Wake.' : 'The Blight is closing in. Hold the light.';
+}
+
 export class HubScreen {
   private readonly root: HTMLElement;
   private readonly home: HTMLElement;
@@ -154,6 +159,8 @@ export class HubScreen {
   private readonly loadout: HTMLButtonElement;
   private readonly loadoutValue: HTMLElement;
   private readonly eyebrow: HTMLElement;
+  /** The line under the title (playtest-fun G9d): Act 1's, or the Wake's once the Blight has fallen. */
+  private readonly tagline: HTMLElement;
   private readonly goal: HTMLElement;
   private readonly goalIcon: HTMLElement;
   private readonly goalText: HTMLElement;
@@ -200,7 +207,7 @@ export class HubScreen {
         <div class="hub-group">
           <p class="eyebrow hub-eyebrow"></p>
           <h1 class="hub-title">Blue Hour</h1>
-          <p class="hub-sub">The Blight is closing in. Hold the light.</p>
+          <p class="hub-sub"></p>
         </div>
         <div class="hub-group">
           <dl class="hub-stats glass">
@@ -241,6 +248,7 @@ export class HubScreen {
     this.loadout = q('.hub-loadout');
     this.loadoutValue = q('.hub-loadout-value');
     this.eyebrow = q('.hub-eyebrow');
+    this.tagline = q('.hub-sub');
     // The next run's frame and region: the Map, where both are chosen, once it is open.
     this.loadout.addEventListener('click', () => {
       if (this.profile && hubUnlocks(this.profile).map) this.setView('map');
@@ -540,6 +548,7 @@ export class HubScreen {
     const region = selectedRegion(p);
     const where = abyss ? 'The Abyss' : rush ? 'Boss Rush' : region.name;
     setText(this.eyebrow, abyss || rush ? where : `Region ${region.index} · ${where}`);
+    setText(this.tagline, hubTagline(p));
     setText(this.loadoutValue, `${selectedFrame(p).name} · ${where}`);
     const mapOpen = hubUnlocks(p).map;
     this.loadout.disabled = !mapOpen;
