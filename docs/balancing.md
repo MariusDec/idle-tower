@@ -942,6 +942,25 @@ Rejected on the way, measured on copies:
 - Glaives alone to Forgeheart (100000 or 36000): weapons-first Prism tail,
   5 of 16 seeds past 110 min (worst 152:07).
 
+## Night Watch II waits for the Bog Mother (2026-11-29)
+
+Night Watch I (150) and II (480) were both sealed by the Gatekeeper, so the
+shop visit after its fall could buy both, and I's 2 h cap was skipped. II
+is now sealed by the Bog Mother, as Tactician II is; its cost stays 480.
+
+| | Before | After |
+|---|---|---|
+| I2 / I8, idle (4 seeds, 12 h) | 5.5 d (5.5 5.5 6.0 5.5) | 5.5 d (5.5 5.0 6.0 5.5) |
+| I7 | 0.56 | 0.62 |
+| I5 medians, Region 2 → Thunderhead | 1.24–1.46, PASS | 1.20–1.46, PASS |
+| W1 / I6 first 2 h (8 seeds) | 8/8 / 8/8 | 8/8 / 8/8 (worst gap median 7:07 both) |
+| P3 / P4 | 28:22 / 31:22 | 28:22 / 31:22 |
+| First evolution median | 96:07 | 91:15 |
+
+Rejected: 650 and 900 behind the Bog Mother. The 4-seed medians pass at
+900 (Prism 1.20), but CI's seed-1 reading (`tests/pacing.test.ts`) puts
+the Prism at 1.10, under I5's 1.15.
+
 ## Playtest 2026-12: the first run's ward, and a beaten Wake boss (2026-12-01)
 
 `plans/playtest-2026-12.md` F1 and F2.

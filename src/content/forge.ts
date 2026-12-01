@@ -12,9 +12,11 @@ import type { BranchId, ForgeNodeDef } from './types';
  * Frontier March, Tactician I–II, Autocaster, Night Watch II and speed ×3.
  * P7 adds rings 4–6, sealed by the Prism, Forgeheart and the Hollow King:
  * weapon slots 3–4, Evolution Insight, Night Watch III–IV and the late
- * minors. Night Watch II keeps I's 25% and only stretches the cap; the
+ * minors. Night Watch II keeps I's 15% and only stretches the cap; the
  * better rates wait for the Prism (III) and Forgeheart (IV), so time away
- * never outpaces the frontier.
+ * never outpaces the frontier. II waits for the Bog Mother, as Tactician II
+ * does, so the two Night Watches are a region apart, not one Gatekeeper
+ * shop visit.
  * P8 adds a mastery at the end of each branch (§9), unsealed by its Crown
  * constellation. Might, Bulwark, Arsenal and Engineering are capstones of
  * three ranks, each a rule, at ×10 the cost a rank (plans/mastery-capstones.md);
@@ -357,7 +359,7 @@ export const FORGE: readonly ForgeNodeDef[] = [
   {
     id: 'offline-2', name: 'Night Watch II', icon: 'lantern-flame', text: 'Offline earns 15% of your farm rate, up to 4 h.',
     branch: 'engineering', type: 'notable', ring: 3, angle: 140, links: ['offline'], maxLevel: 1, cost: 480,
-    effects: [{ kind: 'automation', id: 'offline-2' }], sealed: 'gatekeeper',
+    effects: [{ kind: 'automation', id: 'offline-2' }], sealed: 'bog-mother',
   },
   {
     id: 'tactician-2', name: 'Tactician II', icon: 'vintage-robot', text: 'Each frame keeps its own priority list.',
