@@ -8,7 +8,7 @@ import { heat } from '../../meta/pacts';
 import type { Profile } from '../../meta/profile';
 import { starGifts } from '../../meta/stars';
 import type { ContractSpec } from '../../content/types';
-import { icon } from '../icon';
+import { icon, iconMarkup } from '../icon';
 
 export interface ContractActions {
   /** Take a card: the next run is its, at once. */
@@ -43,14 +43,15 @@ export class ContractsView {
     this.root.className = 'pacts contracts';
     this.root.innerHTML = `
       <header class="view-head">
+        <button type="button" class="view-back" aria-label="Back">${iconMarkup('io-chevron-back')}</button>
         <h2 class="view-title">Contracts</h2>
         <span class="contracts-done"></span>
       </header>
-      <ul class="entry-list pacts-list contracts-list"></ul>
-      <button type="button" class="btn tactics-done">Done</button>`;
+      <ul class="entry-list pacts-list contracts-list"></ul>`;
     this.doneN = this.root.querySelector('.contracts-done')!;
     this.list = this.root.querySelector('.contracts-list')!;
-    this.root.querySelector('.tactics-done')!.addEventListener('click', () => actions.done());
+    // Back to where it was opened from (playtest U6): a chevron in the title row, not a full-width Done.
+    this.root.querySelector('.view-back')!.addEventListener('click', () => actions.done());
     host.appendChild(this.root);
   }
 

@@ -89,3 +89,53 @@ describe('R7: 130% text on a small phone', () => {
       .toMatch(/font-size:\s*max\(min\(var\(--fs-xs\),\s*[\d.]+cqi\),\s*min\(var\(--fs-xs\),\s*12px\)\)/);
   });
 });
+
+describe('playtest 2026-12: layout', () => {
+  const FORGE_TS = read('src/ui/hub/forge.ts');
+  const HUD_TS = read('src/ui/hud.ts');
+
+  it('B2: the draft clears the HUD’s top bar, measured by the HUD', () => {
+    expect(rule('.draft')).toMatch(/padding:\s*var\(--hud-top-clear,/);
+    expect(HUD_TS).toMatch(/setProperty\('--hud-top-clear'/);
+  });
+
+  it('B2: a short phone stage lowers the many-card floor', () => {
+    expect(CSS).toMatch(/@media \(max-height:\s*740px\)\s*\{[^@]*:is\(\.draft-row\.is-many, \.draft-row\.is-quad\) \.draft-card \{\s*min-height:\s*150px/);
+  });
+
+  it('B5: the zoom column sits under the top bar, not at mid-height', () => {
+    const zoom = rule('.hud-zoom');
+    expect(zoom).not.toMatch(/top:\s*50%/);
+    expect(zoom).toMatch(/top:\s*var\(--hud-top-clear,/);
+  });
+
+  it('U1: Next upgrade and the actions are pinned together at the foot', () => {
+    expect(rule('.results-foot')).toMatch(/margin-top:\s*auto/);
+    expect(rule('.results-foot')).toMatch(/position:\s*sticky/);
+    expect(read('src/ui/results.ts')).toMatch(/<div class="results-foot">\s*<button type="button" class="results-next">[\s\S]*?<div class="results-actions">/);
+  });
+
+  it('U6: sub-views go back by a chevron, not a full-width Done', () => {
+    for (const f of ['tactics', 'pacts', 'contracts', 'omen']) {
+      const src = read(`src/ui/hub/${f}.ts`);
+      expect(src, f).toMatch(/class="view-back" aria-label="Back">\$\{iconMarkup\('io-chevron-back'\)\}/);
+      expect(src, f).not.toMatch(/tactics-done/);
+    }
+  });
+
+  it('A1: the web’s nodes are buttons a keyboard reaches', () => {
+    expect(FORGE_TS).toMatch(/tabindex: '0', role: 'button', 'aria-label':/);
+    expect(FORGE_TS).toMatch(/role: 'group'/);
+    expect(FORGE_TS).not.toMatch(/role: 'application'/);
+    expect(FORGE_TS).toMatch(/addEventListener\('keydown'/);
+  });
+
+  it('A2: the level labels are counter-scaled against the zoom', () => {
+    expect(rule('.forge-level')).toMatch(/font-size:\s*calc\(var\(--fs-xs\)\s*\*\s*var\(--label-k,\s*1\)\)/);
+    expect(FORGE_TS).toMatch(/setProperty\('--label-k', String\(Math\.max\(1, 1 \/ v\.scale\)\)\)/);
+  });
+
+  it('U8: the buy button says its verb', () => {
+    expect(FORGE_TS).toMatch(/<span class="forge-buy-verb">\$\{verb\}<\/span>/);
+  });
+});

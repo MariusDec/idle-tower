@@ -71,7 +71,7 @@ import { ScreenAwake } from '../platform/awake';
 import { Loop, SIM_DT } from './loop';
 import { Synth } from '../audio/synth';
 import { Cues } from '../audio/cues';
-import { assertTransition, type Screen } from './screens';
+import { assertTransition, runCardReady, storyReady, type Screen } from './screens';
 import { bindZoom } from '../ui/zoom';
 import { bindClaim, type ClaimTarget } from '../ui/claim';
 import { RiftPanel } from '../ui/rift';
@@ -80,6 +80,8 @@ import { EXIT_WINDOW_MS, exitGuard } from './exitGuard';
 
 /** Autosave cadence (§12.4), on the wall clock. */
 const AUTOSAVE_SECONDS = 30;
+/** A story card's wait after the hub opens, so the Map's light can spread first (playtest B3). */
+const STORY_DELAY_MS = 2400;
 /** The least wall-clock time between two run snapshots taken for card picks. */
 const PICK_SNAPSHOT_MS = 2000;
 /** One press of the zoom buttons: this much closer, or further. */
@@ -119,6 +121,8 @@ export class App {
   private pauseNote = '';
   /** Mid-run explainers waiting for a free arena (R1 §4), in the order met. */
   private runCards: ExplainerId[] = [];
+  /** A story card waiting for a free hub (playtest B3): the Act 1 ending or the Abyss's opening. */
+  private story: { title: string; body: string; buttons: ModalButton[]; at: number } | null = null;
   private sinceSave = 0;
   /** The offer the draft panel is showing, so a new one is noticed. */
   private shownDraft: DraftOffer | null = null;
@@ -297,7 +301,7 @@ export class App {
       paywall: () => this.openPaywall(),
     });
     this.results = new ResultsScreen(
-      els.screens, () => this.leaveResults(), () => this.startRun(), (id, done) => this.wearFromResults(id, done), (id) => this.retryContract(id),
+      els.screens, (focus) => this.leaveResults(focus), () => this.startRun(), (id, done) => this.wearFromResults(id, done), (id) => this.retryContract(id),
       (text) => copyText(text), () => this.openPaywall(),
     );
     this.toasts = new Toasts(els.overlay);
@@ -535,8 +539,12 @@ export class App {
     this.startRun();
   }
 
-  /** Results → hub: the Forge, or after a first boss kill, the Map and its light (§7.3); after an Omen, its view. */
-  private leaveResults(): void {
+  /**
+   * Results → hub: the Forge, or after a first boss kill, the Map and its
+   * light (§7.3); after an Omen, its view. `focus`: a Forge node to open and
+   * centre (the Next upgrade line, playtest U2); the Map's ceremony comes first.
+   */
+  private leaveResults(focus?: string): void {
     if (this.fromOmen) {
       this.fromOmen = false;
       this.go('hub', 'omen');
@@ -550,7 +558,7 @@ export class App {
     // A Wake boss (plans/late-game/12 §8.3): Act 1's light is already full, so the region it opens rises instead.
     const home = boss !== null ? regionOfBoss(boss) : undefined;
     const opened = home?.act === 2 ? WAKE_REGIONS.find((r) => r.after === home.index) : undefined;
-    this.go('hub', boss !== null ? 'map' : 'forge', band >= 0 ? { band } : opened ? { wake: opened.index } : boss !== null);
+    this.go('hub', boss !== null ? 'map' : 'forge', band >= 0 ? { band } : opened ? { wake: opened.index } : boss !== null, boss === null ? focus : undefined);
     if (boss !== null && BOSS_BY_ID[boss as BossId]?.finale) this.ending();
     if (boss === WAKE_FINALE) this.abyssOpens();
   }
@@ -559,9 +567,10 @@ export class App {
   private abyssOpens(): void {
     const body = 'The Thunderhead breaks, and the storm over Stormcrown dies. Below the high ground, something stirs. '
       + 'The Abyss is open: descend floor by floor, for Starlight.';
-    window.setTimeout(() => this.modal.show('The way down', body, [
+    // Queued, not timed out blind (playtest B3): it waits for a free hub.
+    this.story = { title: 'The way down', body, at: performance.now() + STORY_DELAY_MS, buttons: [
       { label: 'Onward', primary: true, onClick: () => {} },
-    ]), 2400);
+    ] };
   }
 
   /**
@@ -576,10 +585,10 @@ export class App {
       + 'The tower stands. Act 1 is complete. '
       + 'But the stars have come out, and the land the Blight held is turning. Act 2 begins: take on Pacts for Starlight, '
       + 'light the Constellations, and walk the Wake.';
-    window.setTimeout(() => this.modal.show('The light returns', body, [
+    this.story = { title: 'The light returns', body, at: performance.now() + STORY_DELAY_MS, buttons: [
       { label: 'The stars', onClick: () => this.hub.show(this.profile, 'stars') },
       { label: 'Onward', primary: true, onClick: () => {} },
-    ]), 2400);
+    ] };
   }
 
   /** The plan the player is on (plans/monetization.md): the entitlement's cache, or the dev switch. */
@@ -612,8 +621,13 @@ export class App {
     this.paywall.open();
   }
 
-  private go(to: Screen, view: HubView = 'home', spread: MapSpread = false): void {
+  /** `focus`: with the Forge or the Stars, a node to open and centre (playtest U2). */
+  private go(to: Screen, view: HubView = 'home', spread: MapSpread = false, focus?: string): void {
     assertTransition(this.screen, to);
+    // A hub view's card never rides into a run (the boot's hub card under a
+    // resumed run kept the pause menu out, and the arena ran on under it).
+    // Left unread, it is told on the next visit.
+    if (to !== 'hub' && this.modal.kind === 'hub-explainer') this.modal.close();
     this.screen = to;
     this.dressTower();
     this.hub.hide();
@@ -623,7 +637,7 @@ export class App {
     this.els.stage.dataset.screen = to;
     // The day the Omen first opened (plans/late-game/11 §4.2): no date before it pays.
     if (to === 'hub') openOmen(this.profile, Date.now());
-    if (to === 'hub') this.hub.show(this.profile, view, spread);
+    if (to === 'hub') this.hub.show(this.profile, view, spread, focus);
     if (to === 'run') {
       this.hud.setFormChip(this.profile.tutorial.explained.includes('forms'));
       this.hud.show();
@@ -1018,6 +1032,7 @@ export class App {
     this.tune(run);
     this.dress(run);
     if (this.formChanged) this.tellShape();
+    this.toasts.hold(this.screen === 'run' && this.draft.open);
     this.toasts.tick(realDt);
     // A stopped arena draws until what still moves has finished, then rests
     // the GPU until something changes (plans/android-gpu-crash.md §1).
@@ -1046,6 +1061,7 @@ export class App {
     }
     // Auto-restart waits while a card (welcome back) is up, so a run never starts under it.
     if (this.screen === 'results' && !this.modal.open) this.results.tick(realDt);
+    this.showStory();
     this.sinceSave += realDt;
     if (this.sinceSave >= AUTOSAVE_SECONDS) void this.save();
   }
@@ -1240,7 +1256,9 @@ export class App {
     const ceremony = this.profile.ceremony !== null;
     // Auto-restart never follows an Omen (plans/late-game/11 §2).
     const restart = automations(this.profile).has('auto-restart') && (!ceremony || marched) && !summary.omen;
-    this.results.show(summary, restart, ceremony ? 'Map' : 'Forge', sealedRegion(this.profile, this.plan())?.name ?? null);
+    // A profile's first results lead to the Forge (§7.1 "First death → Forge", playtest U1).
+    const lead = this.profile.records.runs === 1 && !ceremony && !summary.omen ? 'hub' : 'again';
+    this.results.show(summary, restart, ceremony ? 'Map' : 'Forge', sealedRegion(this.profile, this.plan())?.name ?? null, lead);
     if (summary.unlocks.length > 0) this.cues.unlock();
   }
 
@@ -1276,7 +1294,8 @@ export class App {
       window.setTimeout(() => this.explain(view, asked, 0), wait);
       return;
     }
-    if (this.screen !== 'hub' || this.hub.current !== view || this.modal.open) return;
+    // A story card waiting goes first (playtest B3); its close tells this view's card.
+    if (this.screen !== 'hub' || this.hub.current !== view || this.modal.open || this.story !== null) return;
     const defs = asked ? explainersFor(this.profile, view, this.plan()) : unreadExplainers(this.profile, view, this.plan());
     if (defs.length === 0) return;
     this.modal.show(defs[0].title, explainerBody(defs), [{
@@ -1286,7 +1305,7 @@ export class App {
         markExplained(this.profile, defs.map((d) => d.id));
         void this.save();
       },
-    }]);
+    }], 'hub-explainer');
   }
 
   /**
@@ -1300,9 +1319,31 @@ export class App {
     return true;
   }
 
-  /** Show the next mid-run explainer once the arena is free: the run holds still until it is read, as the first draft does. */
+  /**
+   * Show the waiting story card once the hub is free (playtest B3). Once it
+   * is closed, the view's unread explainer, held back for it, is told.
+   */
+  private showStory(): void {
+    const story = this.story;
+    if (!story || !storyReady(performance.now(), story, this.screen, this.modal.open, this.settings.open)) return;
+    this.story = null;
+    this.modal.show(story.title, story.body, story.buttons.map((b) => ({
+      ...b,
+      onClick: () => {
+        b.onClick();
+        const view = this.hub.current;
+        if (this.screen === 'hub' && view && !this.modal.open) this.explain(view, false, 0);
+      },
+    })));
+  }
+
+  /**
+   * Show the next mid-run explainer once the arena is free: the run holds
+   * still until it is read, as the first draft does. Never over an open
+   * draft or a rift being chosen (playtest B4): the card waits for them.
+   */
   private showRunCard(run: RunState): void {
-    if (this.runCards.length === 0 || this.paused || this.modal.open || this.settings.open || run.outcome) return;
+    if (this.runCards.length === 0 || !runCardReady(run, this.paused, this.modal.open, this.settings.open)) return;
     const def = EXPLAINER_BY_ID[this.runCards.shift()!];
     this.paused = true;
     this.modal.show(def.title, explainerBody([def]), [{

@@ -3,6 +3,8 @@ import { newProfile, type Profile } from '../src/meta/profile';
 import { collectionPages, hubUnlocks } from '../src/meta/collection';
 import { explainerOpen, explainersFor, markExplained, unreadExplainers } from '../src/meta/explainers';
 import { EXPLAINERS, type ExplainerView } from '../src/content/explainers';
+import { FORGE, FORGE_BY_ID } from '../src/content/forge';
+import { FORGE_WEB } from '../src/meta/forge';
 
 function killed(...bosses: string[]): Profile {
   const p = newProfile(0);
@@ -73,5 +75,50 @@ describe('explainers (§7.1)', () => {
     expect(unreadExplainers(p, 'map')).toEqual([]);
     expect(p.tutorial.explained).toEqual(['map', 'trials']);
     expect(ids(explainersFor(p, 'map'))).toEqual(['map', 'trials']);
+  });
+});
+
+describe('explainers wait for what they tell of (playtest U3)', () => {
+  it('the first Forge card is two short paragraphs, with no keystones or weapon cadence yet', () => {
+    const p = killed();
+    expect(ids(unreadExplainers(p, 'forge'))).toEqual(['forge']);
+    const forge = EXPLAINERS.find((e) => e.id === 'forge')!;
+    expect(forge.lines).toHaveLength(2);
+    expect(forge.lines.join(' ')).not.toMatch(/Keystone|three runs/);
+  });
+
+  it('keystones open once one is out of the fog', () => {
+    const p = killed();
+    expect(explainerOpen(p, 'keystones')).toBe(false);
+    // Buy the way out to a keystone: every node on its path, so it is revealed.
+    const states = () => FORGE_WEB.states(p);
+    const keystone = FORGE.find((n) => n.type === 'keystone')!;
+    const path: string[] = [];
+    for (let id: string | undefined = keystone.links[0]; id; id = FORGE_BY_ID[id]?.links[0]) path.unshift(id);
+    for (const id of path) p.forge[id] = 1;
+    expect(['open', 'sealed', 'owned']).toContain(states().get(keystone.id));
+    expect(explainerOpen(p, 'keystones')).toBe(true);
+  });
+
+  it('the weapon cadence opens with the first Forge weapon owned', () => {
+    const p = killed();
+    expect(explainerOpen(p, 'weapons')).toBe(false);
+    p.forge.scattershot = 1;
+    expect(explainerOpen(p, 'weapons')).toBe(true);
+  });
+
+  it('Alchemy is told in the Collection only once it is owned', () => {
+    const p = killed();
+    expect(ids(explainersFor(p, 'collection'))).not.toContain('alchemy');
+    p.forge.alchemy = 1;
+    expect(explainerOpen(p, 'alchemy')).toBe(true);
+    expect(ids(explainersFor(p, 'collection'))).toContain('alchemy');
+  });
+});
+
+describe('the aura card promises no choice (playtest U4)', () => {
+  it('never tells the player to pick a target', () => {
+    const aura = EXPLAINERS.find((e) => e.id === 'aura')!;
+    expect(aura.lines.join(' ')).not.toMatch(/killing first|target/i);
   });
 });

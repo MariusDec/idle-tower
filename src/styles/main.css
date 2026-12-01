@@ -1013,7 +1013,10 @@ body {
 /*
  * Manual zoom (camera-and-fog §5.4): a column on the right edge, clear of
  * the top and bottom bars: `+ / −` (a phone can also pinch, a desktop
- * scroll), and the fit chip while zoomed in.
+ * scroll), and the fit chip while zoomed in. Under the top bar's right end,
+ * not at mid-height (playtest B5): a tall light's flanks are there, where
+ * wave 1 spawns and a boss at the rim fights; the top-right corner sits
+ * outside the light. `--hud-top-clear` is the top bar's foot (ui/hud.ts).
  */
 .hud {
   position: relative;
@@ -1022,8 +1025,8 @@ body {
 .hud-zoom {
   position: absolute;
   right: max(var(--space-3), var(--safe-r));
-  top: 50%;
-  transform: translateY(-50%);
+  top: var(--hud-top-clear, calc(max(var(--space-3), var(--safe-t)) + 72px + 28px * var(--text-scale)));
+  transform: none;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1085,6 +1088,14 @@ body {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Rows below the dock's top (playtest U7): the last band above the dock fades
+   out, so the hidden ones announce themselves. Set by ui/hub/hub.ts#fadeHome. */
+.hub-home.can-scroll {
+  --home-fade: linear-gradient(to bottom, #000 calc(100% - var(--dock-h) - var(--space-8)), transparent calc(100% - var(--dock-h)));
+  -webkit-mask-image: var(--home-fade);
+  mask-image: var(--home-fade);
 }
 
 /* The dock (plans/visual-identity.md §5.1–5.2): the one primary in a sticky
@@ -1230,8 +1241,10 @@ body {
 
 .hub-stats {
   display: flex;
+  /* Four figures at 130% on 360 px ran together ("2.55M20 · +17", playtest U7): they wrap to a second row instead. */
+  flex-wrap: wrap;
   justify-content: space-around;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
   margin: 0;
   padding: var(--space-2) var(--space-4);
   background: var(--glass-fill-solid);
@@ -1268,11 +1281,15 @@ body {
 .results {
   /* Near-opaque: the shared scrim let the arena's swarm read through the text. */
   background: rgba(9, 10, 28, 0.92);
-  /* A long summary scrolls; `safe` keeps its top reachable instead of
-     centring it off-screen, and the actions stay pinned below. */
+  /* A long summary scrolls under the pinned foot. A short one is centred in
+     the space above the foot by the hero's auto margin, and the foot's own
+     auto margin keeps it at the stage's bottom (playtest U1): Run again sits
+     at the same height on every results screen. */
   overflow-y: auto;
-  justify-content: safe center;
+  justify-content: flex-start;
 }
+
+.results > .results-hero { margin-top: auto; }
 
 .results > * { flex-shrink: 0; }
 
@@ -1427,9 +1444,19 @@ body {
 .results-breakdown dt { color: var(--text-dim); }
 .results-breakdown dd { margin: 0; font-weight: var(--fw-bold); color: var(--fx-gold); }
 
-/* "Next upgrade" — one line, one bar (§4.6). */
+/* "Next upgrade" — one line, one bar (§4.6). Pinned with the actions, so they
+   never cover it (playtest U1); a tap opens its node in the Forge (U2): a
+   button that reads as the row it was, no border or fill. */
 .results-next {
   width: min(340px, 100%);
+  margin: 0 auto var(--space-3);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-md);
   display: grid;
   grid-template-columns: auto auto 1fr auto;
   grid-template-areas:
@@ -1455,8 +1482,12 @@ body {
 .results-next.is-ready .results-next-value { color: var(--fx-gold); }
 .results-next.is-ready .results-next-fill { background: var(--success); }
 
+.results-next:disabled { cursor: default; }
+.results-next:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 .results-next-bar {
   grid-area: bar;
+  display: block;
   height: 6px;
   border-radius: var(--radius-round);
   background: var(--surface);
@@ -1464,6 +1495,7 @@ body {
 }
 
 .results-next-fill {
+  display: block;
   height: 100%;
   background: var(--accent);
   border-radius: inherit;
@@ -1474,17 +1506,22 @@ body {
 .results-report-btn { font-size: var(--fs-md); }
 .results-report-btn .icon { --icon-size: 18px; }
 
-/* Pinned to the bottom; a long list scrolls under a fade, not into the buttons. */
-.results-actions {
+/* Next upgrade and the actions, pinned to the bottom (playtest U1): a long
+   list scrolls under a fade, not into them; a short one leaves them at the
+   stage's foot, never floating mid-screen. */
+.results-foot {
   position: sticky;
   bottom: 0;
   align-self: stretch;
+  margin-top: auto;
+  padding-block: var(--space-5) var(--space-2);
+  background: linear-gradient(to bottom, transparent, rgb(9, 10, 28) var(--space-5));
+}
+
+.results-actions {
   display: flex;
   justify-content: center;
   gap: var(--space-3);
-  margin-top: var(--space-2);
-  padding-block: var(--space-5) var(--space-2);
-  background: linear-gradient(to bottom, transparent, rgb(9, 10, 28) var(--space-5));
 }
 
 /* Auto-restart: a white ring on the primary, draining to the restart. */
@@ -1551,6 +1588,9 @@ body {
 }
 
 .forge-node { --branch: var(--text-dim); cursor: pointer; }
+/* Reached by keyboard (A1): the accent ring, as a selected node wears. */
+.forge-node:focus { outline: none; }
+.forge-node:focus-visible .forge-shape { stroke: var(--accent); stroke-width: 3; stroke-opacity: 1; }
 .branch-might { --branch: var(--fx-ember); }
 .branch-bulwark { --branch: var(--fx-nature); }
 .branch-fortune { --branch: var(--fx-gold); }
@@ -1601,7 +1641,8 @@ body {
   fill-opacity: 0.8;
   font-family: var(--font-sans);
   font-weight: var(--fw-bold);
-  font-size: var(--fs-xs);
+  /* Counter-scaled against the web's zoom (A2): never under 12 px on screen. */
+  font-size: calc(var(--fs-xs) * var(--label-k, 1));
   /* A halo of the backdrop, so a link passing behind never cuts the digits. */
   stroke: var(--bg-stop-2);
   stroke-width: 3;
@@ -1845,7 +1886,10 @@ body {
 /* The arena keeps running behind it, so the scrim only darkens the lower half.
    The HUD stays live under it (B3): the panel lets taps through, its own
    controls take them, and the cards sit above the HUD's bottom row so the
-   ultimate stays in reach. */
+   ultimate stays in reach. Its top clears the HUD's top bar (wave, HP,
+   region, shards; playtest B2): `--hud-top-clear` is that bar's foot, set on
+   the stage by the HUD as it measures (ui/hud.ts#watchTop); the fallback is
+   its height at 375×812 for any text size. */
 .draft {
   --hud-bottom-clear: 140px;
   position: absolute;
@@ -1862,7 +1906,7 @@ body {
   overscroll-behavior: contain;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-3) calc(max(var(--space-3), var(--safe-b)) + var(--hud-bottom-clear));
+  padding: var(--hud-top-clear, calc(max(var(--space-3), var(--safe-t)) + 72px + 28px * var(--text-scale))) var(--space-3) calc(max(var(--space-3), var(--safe-b)) + var(--hud-bottom-clear));
   background: linear-gradient(to bottom, transparent 20%, var(--scrim) 55%);
 }
 
@@ -1924,6 +1968,28 @@ body {
 .draft-row.is-many .draft-card-icon { width: 36px; height: 36px; border-radius: var(--radius-lg); }
 .draft-row.is-many .draft-card-icon .icon { --icon-size: 24px; }
 .draft-row.is-many .draft-card-kind { margin-top: 0; }
+
+/* A short phone stage (360×640, playtest B2): four or more cards would push
+   the actions under the fold. A compact card: a lower floor, a smaller tile,
+   and no kind line, since the tile's colour already says weapon (arcane) or
+   passive (gold). Long-press still reads the whole card (docs/ui.md §Draft). */
+@media (max-height: 740px) {
+  :root[data-form='compact'] :is(.draft-row.is-many, .draft-row.is-quad) .draft-card { min-height: 150px; }
+  :root[data-form='compact'] :is(.draft-row.is-many, .draft-row.is-quad) .draft-card-kind { display: none; }
+  :root[data-form='compact'] :is(.draft-row.is-many, .draft-row.is-quad) .draft-card-icon { width: 28px; height: 28px; }
+  :root[data-form='compact'] :is(.draft-row.is-many, .draft-row.is-quad) .draft-card-icon .icon { --icon-size: 20px; }
+  /* With the kind line gone, a new suggested card's dot (B6) moves to its name. */
+  :root[data-form='compact'] :is(.draft-row.is-many, .draft-row.is-quad) .draft-card.is-first .draft-card-name::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: var(--success);
+    vertical-align: middle;
+  }
+}
 
 .draft-card {
   --item: var(--fx-gold);
@@ -2003,6 +2069,18 @@ body {
 .draft-card-new {
   background: var(--success-bg);
   color: var(--success);
+}
+
+/* New and suggested at once (playtest B6): a dot before the kind line, in the NEW pill's colour, in place of the pill. */
+.draft-card.is-first .draft-card-kind::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--success);
+  vertical-align: middle;
 }
 
 .draft-card-suggested {
@@ -2727,6 +2805,38 @@ body {
   justify-content: space-between;
 }
 
+/* A sub-view's way back (Pacts, Contracts, the Omen, Tactics; playtest U6):
+   a chevron before the title, in place of a full-width Done under the list. */
+.view-back {
+  position: relative;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 var(--space-1) 0 calc(-1 * var(--space-2));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.view-back .icon { --icon-size: 26px; }
+
+/* A 44px target around the 32px disc. */
+.view-back::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
+.view-back:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.view-head > .view-back + .view-title { margin-right: auto; }
+
 .view-title {
   margin: 0;
   font-family: var(--font-sans);
@@ -3387,7 +3497,6 @@ body {
 
 .tactics-scope:not([hidden]) { margin-bottom: var(--space-2); }
 
-.tactics-done,
 .tactics-reset { align-self: stretch; }
 
 /* ── Results: the boss and the rewards stack (§7.3) ──────────────────────── */
@@ -4354,11 +4463,11 @@ body {
 :root[data-form='expanded'] .hud-toggles { margin: 0; }
 :root[data-form='expanded'] :is(.hud-reliquary, .hud-rift) { margin-right: 0; }
 
-/* The zoom column under pause, not at mid-height: the rim's ends are there. */
+/* The zoom column under pause (the top bar dissolves into the grid here, so
+   it sits right under the pause button), not at mid-height: the rim's ends are there. */
 :root[data-form='expanded'] .hud-zoom {
   top: calc(max(var(--space-3), var(--safe-t)) + var(--control-h-sm) + var(--space-3));
   right: max(var(--space-4), var(--safe-r));
-  transform: none;
 }
 
 /* ── Screens, medium: the hub's views and the results in the column. The dock
@@ -4668,6 +4777,17 @@ body {
   transform: translateX(-50%);
 }
 
+/* In a run, clear of the zoom column on the right edge (playtest B5): the
+   band ends short of it by the column's width and a gap. Medium keeps the
+   band centred, so it narrows by that much on both sides. */
+:root[data-form='compact'] .stage[data-screen='run'] .toasts {
+  right: calc(max(var(--space-3), var(--safe-r)) + var(--control-h-sm) + var(--space-2));
+}
+
+:root[data-form='medium'] .stage[data-screen='run'] .toasts {
+  width: min(var(--content-max), calc(100% - 2 * (max(var(--space-3), var(--safe-r)) + var(--control-h-sm) + var(--space-2))));
+}
+
 /* Expanded: top-right, under pause and the zoom column (three 40 px steps),
    so they never cover the HP bar. */
 :root[data-form='expanded'] .toasts {
@@ -4711,6 +4831,8 @@ body {
 
 :root[data-form='expanded'] .draft {
   justify-content: safe center;
+  /* Centred, clear of the corner clusters: the top bar is not above it here. */
+  padding-top: var(--space-4);
   padding-bottom: max(var(--space-4), var(--safe-b));
   background: linear-gradient(to bottom, transparent, var(--scrim) 25%, var(--scrim) 75%, transparent);
 }

@@ -35,6 +35,15 @@ export const BALANCE = {
     critChance: 0.05,
     critMult: 2,
   },
+  /**
+   * A profile's very first run (playtest F1): a ward on the tower, so it never
+   * ends in under a minute on a bad roll (6 of 40 did, at wave 4–5). Meta
+   * only: `meta/runConfig.ts` adds it as a Max HP StatMod; no later run feels it.
+   */
+  tutorial: {
+    /** Max HP, as a fraction added on the first run. */
+    firstRunHp: 0.5,
+  },
   /** Slots at the start of a run, before the Forge (§4.4). */
   slots: { weapon: 1, passive: 2 },
   /** Weapons and passives top out here (§4.4). */

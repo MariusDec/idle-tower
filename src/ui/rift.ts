@@ -1,7 +1,7 @@
 import { BALANCE } from '../content/balance';
 import { RIFT_BY_ID } from '../content/rifts';
 import type { RiftEffect, RiftSpan, StatKey } from '../content/types';
-import { formatNumber } from '../core/format';
+import { formatNumber, hpShown } from '../core/format';
 import { riftLegal } from '../sim/systems/rifts';
 import { regionAt, runWave, waveBonus } from '../sim/systems/waves';
 import type { RunState } from '../sim/state';
@@ -44,11 +44,11 @@ export function riftFigures(run: RunState, effects: readonly RiftEffect[]): { te
       }
       case 'hurt': {
         const after = Math.max(Math.min(hp, max * BALANCE.rifts.hurtFloor), hp - max * f.fraction);
-        return { text: `HP ${formatNumber(Math.ceil(hp))} → ${formatNumber(Math.ceil(after))}`, cost: true };
+        return { text: `HP ${formatNumber(hpShown(hp, max))} → ${formatNumber(hpShown(after, max))}`, cost: true };
       }
       case 'heal': {
         const after = Math.min(max, hp + max * f.fraction);
-        return { text: `HP ${formatNumber(Math.ceil(hp))} → ${formatNumber(Math.ceil(after))}`, cost: false };
+        return { text: `HP ${formatNumber(hpShown(hp, max))} → ${formatNumber(hpShown(after, max))}`, cost: false };
       }
       case 'stat': {
         const m = f.mod.mult ?? 1;

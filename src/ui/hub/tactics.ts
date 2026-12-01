@@ -7,7 +7,7 @@ import { selectedFrame, selectedRegion } from '../../meta/collection';
 import type { Profile } from '../../meta/profile';
 import { buildRunConfig } from '../../meta/runConfig';
 import { segmented } from '../controls';
-import { icon } from '../icon';
+import { icon, iconMarkup } from '../icon';
 
 export interface TacticsActions {
   /**
@@ -59,6 +59,7 @@ export class TacticsView {
     this.root.className = 'tactics';
     this.root.innerHTML = `
       <header class="view-head">
+        <button type="button" class="view-back" aria-label="Back">${iconMarkup('io-chevron-back')}</button>
         <h2 class="view-title">Tactics</h2>
         <span class="tactics-sub"></span>
       </header>
@@ -74,8 +75,7 @@ export class TacticsView {
         <h3 class="tactics-head">Not listed</h3>
         <ul class="entry-list tactics-rest"></ul>
       </div>
-      <button type="button" class="btn tactics-reset" hidden>Use the all-regions lists here</button>
-      <button type="button" class="btn tactics-done">Done</button>`;
+      <button type="button" class="btn tactics-reset" hidden>Use the all-regions lists here</button>`;
     this.sub = this.root.querySelector('.tactics-sub')!;
     this.scope = this.root.querySelector('.tactics-scope')!;
     this.ranked = this.root.querySelector('.tactics-ranked')!;
@@ -88,7 +88,8 @@ export class TacticsView {
       this.actions.setTactics(this.key, null);
       this.load();
     });
-    this.root.querySelector('.tactics-done')!.addEventListener('click', () => actions.done());
+    // Back to where it was opened from (playtest U6): a chevron in the title row, not a full-width Done.
+    this.root.querySelector('.view-back')!.addEventListener('click', () => actions.done());
     host.appendChild(this.root);
   }
 

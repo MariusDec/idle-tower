@@ -14,6 +14,7 @@ const MAX_TOASTS = 3;
 export class Toasts {
   private readonly root: HTMLElement;
   private live: { el: HTMLElement; t: number }[] = [];
+  private held = false;
 
   constructor(host: HTMLElement) {
     this.root = document.createElement('div');
@@ -45,7 +46,20 @@ export class Toasts {
     while (this.live.length > MAX_TOASTS) this.live.shift()!.el.remove();
   }
 
+  /**
+   * Hold the toasts while a draft is open (playtest B7): their band would
+   * cover its cards (the fifth card on `expanded`, the first row on a phone).
+   * Held, the band hides and its clocks stop; new toasts still queue (the
+   * newest three), and all of them show, with their time left, once released.
+   */
+  hold(on: boolean): void {
+    if (on === this.held) return;
+    this.held = on;
+    this.root.hidden = on;
+  }
+
   tick(realDt: number): void {
+    if (this.held) return;
     for (const x of this.live) x.t += realDt;
     const done = this.live.filter((x) => x.t >= TOAST_SECONDS);
     for (const x of done) x.el.remove();

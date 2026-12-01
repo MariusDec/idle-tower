@@ -7,7 +7,7 @@ import {
 } from '../../meta/omen';
 import type { Profile } from '../../meta/profile';
 import { buildChips } from '../build';
-import { icon } from '../icon';
+import { icon, iconMarkup } from '../icon';
 
 export interface OmenActions {
   /** Start day `n`'s Omen: its scored try if still free, else practice. */
@@ -41,14 +41,15 @@ export class OmenView {
     this.root.className = 'pacts omen';
     this.root.innerHTML = `
       <header class="view-head">
+        <button type="button" class="view-back" aria-label="Back">${iconMarkup('io-chevron-back')}</button>
         <h2 class="view-title">The Daily Omen</h2>
         <span class="omen-date"></span>
       </header>
-      <div class="omen-body"></div>
-      <button type="button" class="btn tactics-done">Done</button>`;
+      <div class="omen-body"></div>`;
     this.date = this.root.querySelector('.omen-date')!;
     this.body = this.root.querySelector('.omen-body')!;
-    this.root.querySelector('.tactics-done')!.addEventListener('click', () => actions.done());
+    // Back to where it was opened from (playtest U6): a chevron in the title row, not a full-width Done.
+    this.root.querySelector('.view-back')!.addEventListener('click', () => actions.done());
     host.appendChild(this.root);
   }
 

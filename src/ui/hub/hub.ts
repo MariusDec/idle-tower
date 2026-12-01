@@ -181,6 +181,8 @@ export class HubScreen {
   private view: HubView = 'home';
   /** The page under a page opened from one page to another (Contracts → Pacts): back returns to it. */
   private opener: HubView | null = null;
+  /** A node to open and centre on the next Forge or Stars showing (playtest U2). */
+  private focus: string | null = null;
   /** The hub has been on screen once: only the first show fades in. */
   private painted = false;
   /** The width last reported through `HubActions.cover`. */
@@ -258,14 +260,18 @@ export class HubScreen {
     this.omenBtn = q('.hub-omen');
     this.omenBtn.addEventListener('click', () => this.setView('omen'));
     // The Next line opens what it names, when it names a view (plans/late-game/10 §4.6).
-    this.goal.addEventListener('click', () => {
+    // A Forge or Stars goal opens its web on the node it names (playtest U2).
+    const openGoal = (): void => {
       const open = this.goal.dataset.open as HubView | undefined;
-      if (open) this.setView(open);
-    });
+      if (!open) return;
+      this.focus = this.goal.dataset.node ?? null;
+      this.setView(open);
+    };
+    this.goal.addEventListener('click', openGoal);
     this.goal.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && this.goal.dataset.open) {
         e.preventDefault();
-        this.setView(this.goal.dataset.open as HubView);
+        openGoal();
       }
     });
     this.starlightStat = q('.hub-starlight');
@@ -282,6 +288,11 @@ export class HubScreen {
     });
     fitDock.observe(dock);
     fitDock.observe(this.root);
+    // More of the home below the dock (playtest U7: 360×640 at 130%): a fade says so.
+    this.home.addEventListener('scroll', () => this.fadeHome(), { passive: true });
+    const homeSize = new ResizeObserver(() => this.fadeHome());
+    homeSize.observe(this.home);
+    for (const group of this.home.children) homeSize.observe(group);
     // The docked panel (expanded only): report its width whenever it shows, hides or resizes.
     const cover = new ResizeObserver(() => this.reportCover());
     cover.observe(this.root);
@@ -324,7 +335,7 @@ export class HubScreen {
     });
     this.tactics = new TacticsView(this.root, {
       setTactics: (key, lists) => actions.setTactics(key, lists),
-      done: () => this.setView('home'),
+      done: () => { this.back(); },
     });
     this.stars = new StarsView(this.root, {
       buy: (id) => refreshing(() => actions.buyStar(id)),
@@ -332,19 +343,19 @@ export class HubScreen {
     });
     this.pacts = new PactsView(this.root, {
       setPact: (id, rank) => refreshing(() => actions.setPact(id, rank)),
-      done: () => this.setView('home'),
+      done: () => { this.back(); },
     });
     this.contracts = new ContractsView(this.root, {
       take: (id) => actions.takeContract(id),
       reroll: (id) => refreshing(() => actions.rerollContract(id)),
       pin: (id) => refreshing(() => actions.pinContract(id)),
       pacts: () => this.setView('pacts'),
-      done: () => this.setView('home'),
+      done: () => { this.back(); },
     });
     this.omen = new OmenView(this.root, {
       begin: (n) => actions.omen(n),
       copy: (text) => actions.copy(text),
-      done: () => this.setView('home'),
+      done: () => { this.back(); },
     });
     const views: [HubView, HTMLElement][] = [
       ['forge', this.forge.root], ['map', this.map.root], ['collection', this.collection.root], ['feats', this.feats.root],
@@ -379,8 +390,9 @@ export class HubScreen {
   }
 
   /** Open the hub on `view`. `spread` plays the map's light spreading (§7.3). */
-  show(profile: Profile, view: HubView = 'home', spread: MapSpread = false): void {
+  show(profile: Profile, view: HubView = 'home', spread: MapSpread = false, focus?: string): void {
     this.profile = profile;
+    this.focus = focus ?? null;
     // Already up (a card's "Forge" button over the hub): slide to the view. Coming in from a run: no slide.
     const slide = !this.root.hidden;
     this.root.hidden = false;
@@ -418,6 +430,15 @@ export class HubScreen {
     if (px === this.covered) return;
     this.covered = px;
     this.actions.cover?.(px);
+  }
+
+  /**
+   * Mark the home `can-scroll` while rows sit past what shows above the dock
+   * (playtest U7): the CSS fades its foot, so the hidden rows announce themselves.
+   */
+  private fadeHome(): void {
+    const h = this.home;
+    toggleClass(h, 'can-scroll', h.scrollTop + h.clientHeight < h.scrollHeight - 1);
   }
 
   /** Redraw the open view after the profile changed underneath it (offline shards, say). */
@@ -470,6 +491,9 @@ export class HubScreen {
 
   /** Put `view` on screen. */
   private apply(p: Profile, view: HubView, spread: MapSpread): void {
+    // A node to open (U2) is for this showing only.
+    const focus = this.focus ?? undefined;
+    this.focus = null;
     this.root.dataset.view = view;
     this.home.hidden = view !== 'home';
     this.forge.root.hidden = view !== 'forge';
@@ -486,12 +510,12 @@ export class HubScreen {
       toggleClass(t, 'is-active', on);
       t.setAttribute('aria-selected', String(on));
     }
-    if (view === 'forge') this.forge.show(p, this.actions.forgeOpened());
+    if (view === 'forge') this.forge.show(p, this.actions.forgeOpened(), focus);
     if (view === 'map') this.map.show(p, spread);
     if (view === 'collection') this.collection.show(p);
     if (view === 'feats') this.feats.show(p);
     if (view === 'tactics') this.tactics.show(p);
-    if (view === 'stars') this.stars.show(p, false);
+    if (view === 'stars') this.stars.show(p, false, focus);
     if (view === 'pacts') this.pacts.show(p);
     if (view === 'contracts') this.contracts.show(p);
     if (view === 'omen') this.omen.show(p);
@@ -539,6 +563,8 @@ export class HubScreen {
     this.goal.hidden = goal === null;
     if (goal) {
       // A line that opens a view is a button to the reader (plans/late-game/10 §4.6).
+      if (goal.node) this.goal.dataset.node = goal.node;
+      else delete this.goal.dataset.node;
       if (goal.open) {
         this.goal.dataset.open = goal.open;
         this.goal.setAttribute('role', 'button');
@@ -559,6 +585,8 @@ export class HubScreen {
     const open = this.root.querySelector<HTMLElement>(`:scope > [data-hub-view="${this.view}"]`);
     const own = [...(open?.querySelectorAll<HTMLElement>('.btn-primary') ?? [])].some((b) => !b.closest('[hidden]'));
     toggleClass(this.start, 'btn-primary', !own);
+    // The Omen has its own begin (playtest U6): two begin buttons there read alike.
+    this.start.parentElement!.hidden = this.view === 'omen';
     for (const t of this.tabs.querySelectorAll<HTMLElement>('.hub-tab')) {
       const v = t.dataset.view;
       const dot = v !== this.view && ((v === 'forge' && forgeBadge(p)) || (v === 'feats' && featsBadge(p)) || (v === 'stars' && starsBadge(p)));

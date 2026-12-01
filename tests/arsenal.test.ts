@@ -388,7 +388,10 @@ describe('keystones (§11.4)', () => {
     const p = newProfile(0);
     p.forge = { 'glass-cannon': 1 };
     const run = createRun(buildRunConfig(p), 1);
-    const plain = createRun(buildRunConfig(newProfile(0)), 1);
+    // Past the first run: its ward (playtest F1) would lift the plain tower's Max HP.
+    const fresh = newProfile(0);
+    fresh.records.runs = 1;
+    const plain = createRun(buildRunConfig(fresh), 1);
     expect(run.stats.maxHp).toBeCloseTo(BALANCE.tower.maxHp / 2);
     expect(run.stats.regen).toBeCloseTo(plain.stats.regen / 4);
   });

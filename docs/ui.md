@@ -32,7 +32,11 @@ from overriding the phone's lock).
   the boss bar while a boss stands; the build strip (U3), the XP bar and
   level, the speed toggle, the Autocaster switch (each once owned) and the
   ultimate at the bottom, under the thumb. Nothing else: no kills counter,
-  no DPS meter (§10.2).
+  no DPS meter (§10.2). HP reads rounded up but never above the rounded max
+  (`core/format.ts#hpShown`). The HUD publishes its top bar's foot as
+  `--hud-top-clear` on the stage (`watchTop`); the zoom column (`+ / −`)
+  sits under it on the right, outside a tall light's flanks, where wave 1
+  spawns (playtest B5), and the draft's title starts below it (B2).
 - **Build** (`build.ts`, U3, U5): one icon per weapon and passive with its
   level as pips, in the draft cards' colours (weapons arcane, passives gold); an evolved weapon shows its evolution and glows; one a
   Harbinger silenced is slashed. The HUD strip redraws only when the build
@@ -47,7 +51,10 @@ from overriding the phone's lock).
   on the **Opening** ([draft.md](draft.md), U2). With Banish charges (N1),
   *Banish · n* beside Reroll arms the panel: the cards it may strike (new
   items) wear a scarlet ✕ and the rest dim; the next tap on one strikes
-  it, any other tap disarms.
+  it, any other tap disarms. A card both new and suggested drops the NEW
+  pill for a dot before its kind line (`newMark`, playtest B6). On a short
+  phone stage (compact, under 740 px tall) four or more cards are compact:
+  a 150 px floor, a smaller tile, no kind line.
 - **Results** (`results.ts`, §4.6): wave reached; on a run short of the
   region's best, a gold line under the headline with what did move
   (R2 §4, `plateauLine`): the wave against the median of the last 3–5
@@ -61,20 +68,30 @@ from overriding the phone's lock).
   a contract paid or not, what opened up, relics (new, ranked up, or at
   their peak feeding a set, N6; a new cursed one with Wear), feats (only
   once the Feats tab is open), then discoveries (recipes, enemies,
-  secrets, cards). A miss (Trial not yet, contract not met) is a dashed
+  secrets, cards; a weapon or passive seen in a draft is tagged *Weapon
+  seen* / *Passive seen*, never as a gain). A miss (Trial not yet, contract not met) is a dashed
   row. *Run details* (U5), a link above the list (so a long list never
   pushes it out of view), opens a sheet over it: where the shards came
   from (with Stored Light), the build, damage dealt by weapon (T1's
   tally), what wore the tower down (`run.takenBy`: at the wall, shots,
   shockwaves, molten pools, blasts), and *Along the way* (rifts,
   reliquaries faded, an anomaly let go); the countdown waits while it is
-  open. Last, the Next upgrade bar, and Run again / Forge (or Map after a
-  first boss kill) pinned under a fade; auto-restart counts down when
-  owned.
+  open. Last, the foot (`.results-foot`), pinned under a fade at the
+  stage's bottom whatever the list's length (playtest U1): the Next upgrade
+  bar, a button that opens its node in the Forge (not after a first kill,
+  whose Map comes first), and Run again / Forge (or Map after a first boss
+  kill). A profile's first results make Forge the primary. Auto-restart
+  counts down when owned.
 - **Toasts** (`toast.ts`): a new enemy's Bestiary card, a relic found, a
-  Champion's coming (N4), a Trial beginning (N5).
+  Champion's coming (N4), a Trial beginning (N5). Held while a draft is
+  open (`hold`, playtest B7): hidden, their clocks stopped, shown after.
+  In a run their band ends short of the zoom column.
 - **Modal** (`modal.ts`): pause (with the build and stats, U3), welcome
-  back, the Act 1 ending, and the **paywall** (`paywall.ts`): what one
+  back, the Act 1 ending and the Abyss's opening (queued as `App#story`,
+  shown on a free hub only: no modal, no Settings, never in a run; the
+  view's held-back explainer follows it, playtest B3), mid-run explainers
+  (never over an open draft or a rift being chosen, B4; `app/screens.ts`
+  holds both gates), and the **paywall** (`paywall.ts`): what one
   purchase opens in three lines, the store's price, Buy, Restore purchase
   and Not now; back closes it. On the free plan the run that first opens
   Ember Rift says so on the results with one button to it, and the Map's
@@ -85,6 +102,15 @@ from overriding the phone's lock).
   total on that stat, now and after the next level ("Forge total · Damage
   +60% → +75%"). With the Foreman (N7), the card has **Pin** / **Unpin #n**,
   and a pinned node wears its place in the queue over a dashed gold rim.
+  The buy button says its verb (*Buy*, *Upgrade*, *Temper*). Nodes are
+  buttons to the keyboard and a screen reader (playtest A1): Tab reaches
+  them (panned into view), Enter or Space opens the card on its buy
+  button, Escape closes it back to the node; each has a label (name,
+  branch, level, cost; "Unknown …" in the fog; a sealed one by its seal).
+  Level labels are counter-scaled against the zoom, so they never render
+  under 12 px (A2). `show(p, intro, focusId)` opens a node's card centred:
+  the hub's Next goal and the results' Next upgrade use it (U2). The
+  Constellations are the same `WebView`.
 - **Map** (`hub/map.ts`): a region's best wave is told as `20 · +n` past
   its boss, with its trophy stars (N4); a cleared region has **Trials n/3**
   under its card (N5), opening its three trials, each with its rule, what
@@ -93,13 +119,19 @@ from overriding the phone's lock).
   (N6) once one of a set is found: found n/3, or its rank and the progress
   to the next, and *worn* when all three are.
 - **Tactics** (`hub/tactics.ts`, U7): Priority, Never and Not listed; with
-  Tactician II, the frame's lists for all regions or kept for one.
+  Tactician II, the frame's lists for all regions or kept for one. Tactics,
+  Pacts, Contracts and the Omen go back by a chevron before their title
+  (playtest U6); on the Omen the hub's Begin run is hidden, since it has
+  its own.
 - **Hub** (`hub/hub.ts`): the home view (title, shards, the selected region's best wave or the Abyss's deepest floor, the next
-  run's frame and region, the Next goal) and, as they unlock, the Forge,
+  run's frame and region, the Next goal: a Forge or Stars goal opens that
+  web on its node, U2) and, as they unlock, the Forge,
   Map, Collection, Feats and Stars behind bottom tabs; Tactics and Pacts
   from the home view; the gear (settings) in its top-right corner; the
   Begin run button always on screen. A dot on a tab means something there
-  is ready.
+  is ready. A home taller than the space above the dock fades at its foot
+  (`can-scroll`, playtest U7); the stats wrap to a second row before their
+  figures touch.
 
 ## Settings (`settings.ts`)
 

@@ -7,7 +7,7 @@ import { frameById } from '../content/frames';
 import { pactLoad } from '../sim/pacts';
 import { phasesOf } from '../sim/systems/boss';
 import { BOSS_WAVE, runRegion, runWave } from '../sim/systems/waves';
-import { formatDuration, formatNumber } from '../core/format';
+import { formatDuration, formatNumber, hpShown } from '../core/format';
 import type { WeaponId } from '../content/types';
 import { buildOf } from '../meta/results';
 import { buildChips, buildKey, formChip, formKey } from './build';
@@ -48,6 +48,9 @@ export interface RiftChip {
   left: number;
   blocked: boolean;
 }
+
+/** Space between the HUD's top bar and what sits under it (`--space-2`). */
+const HUD_TOP_GAP = 8;
 
 export class Hud {
   private readonly root: HTMLElement;
@@ -170,7 +173,35 @@ export class Hud {
     this.reliquaryCount = this.root.querySelector('.hud-reliquary-count')!;
     this.reliquary.addEventListener('click', () => actions.reliquary());
     host.appendChild(this.root);
+    this.watchTop(host);
     this.hide();
+  }
+
+  /**
+   * Publish the top bar's foot as `--hud-top-clear` on the stage (playtest
+   * B2, B5): the draft's title and the zoom column start below it, however
+   * tall the text size, the Stored Light bar or a boss bar makes it. While
+   * the bar has no box (the hub, or `expanded`, where it dissolves into the
+   * grid) the property is cleared and the CSS fallback stands.
+   */
+  private watchTop(host: HTMLElement): void {
+    if (typeof ResizeObserver !== 'function') return;
+    const stage = host.closest<HTMLElement>('.stage') ?? document.documentElement;
+    const top = this.root.querySelector<HTMLElement>('.hud-top')!;
+    let last = '';
+    const measure = (): void => {
+      const box = top.getBoundingClientRect();
+      if (box.height <= 0) {
+        if (last !== '') stage.style.removeProperty('--hud-top-clear');
+        last = '';
+        return;
+      }
+      const clear = `${Math.ceil(box.bottom - stage.getBoundingClientRect().top + HUD_TOP_GAP)}px`;
+      if (clear === last) return;
+      last = clear;
+      stage.style.setProperty('--hud-top-clear', clear);
+    };
+    new ResizeObserver(measure).observe(top);
   }
 
   show(): void {
@@ -298,7 +329,7 @@ export class Hud {
     const max = run.stats.maxHp;
     const frac = max > 0 ? hp / max : 0;
     setStyle(this.hpFill, 'transform', `scaleX(${frac.toFixed(3)})`);
-    setText(this.hpText, `${formatNumber(Math.ceil(hp))} / ${formatNumber(Math.round(max))}`);
+    setText(this.hpText, `${formatNumber(hpShown(hp, max))} / ${formatNumber(Math.round(max))}`);
 
     setText(this.level, String(run.level));
     setStyle(this.xpFill, 'transform', `scaleX(${Math.min(1, run.xp / run.xpNext).toFixed(3)})`);

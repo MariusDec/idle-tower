@@ -39,10 +39,16 @@ a title and a few paragraphs on what it is and whether it changes a run.
 `meta/explainers.ts#explainerOpen` says when each opens, from the same
 functions as the tabs and pages (`hubUnlocks`, `collectionPages`,
 `trialsOpen`, `act2Open`, `rushOpen`, `tacticsKey`; the home view's
-*tower's look* once it wears a tier, trophy or trim). Opening a view tells
-its unread ones in one card (the Map waits for its light to spread), and
-`profile.tutorial.explained` records them once dismissed, so a card pushed
-aside by another (welcome back, the ending) comes back next visit. A view
+*tower's look* once it wears a tier, trophy or trim). A card tells only
+what is on screen (playtest U3): the Forge's first card is shards, minor
+and notable nodes, and seals; *Keystones* waits for one out of the fog,
+*Forge weapons* (the one-at-a-time cadence) for the first Forge weapon
+owned, and *Alchemy* (Collection) for Alchemy owned, not the Recipe Book.
+Opening a view tells its unread ones in one card (the Map waits for its
+light to spread, and any view for a story card waiting: the ending, the
+Abyss's opening, which tells it after), and `profile.tutorial.explained`
+records them once dismissed, so a card pushed aside by another (welcome
+back) comes back next visit; a hub card never rides into a run. A view
 with any open shows a **?** in its title (on the home view, beside the
 gear) that tells them all again. `tests/explainers.test.ts` fails when a
 tab, a Collection page, Tactics or Pacts has none.

@@ -185,7 +185,8 @@ export class WebView<N extends WebNodeDef> {
     this.queue = this.root.querySelector('.forge-queue')!;
     this.queueList = this.root.querySelector('.forge-queue-list')!;
     this.root.querySelector('.forge-recentre')!.addEventListener('click', () => this.fit());
-    this.svg = el('svg', { class: 'forge-web', role: 'application', 'aria-label': `${src.title} web` });
+    // A group of buttons (A1): `application` would have a screen reader pass keys through, which the nodes no longer need.
+    this.svg = el('svg', { class: 'forge-web', role: 'group', 'aria-label': `${src.title} web` });
     this.world = el('g', { class: 'forge-world' });
     this.svg.appendChild(this.world);
     this.root.insertBefore(this.svg, this.hint);
@@ -193,8 +194,11 @@ export class WebView<N extends WebNodeDef> {
     host.appendChild(this.root);
   }
 
-  /** Draw the web for `profile`. `intro` highlights a first node to buy (§7.1). */
-  show(profile: Profile, intro: boolean): void {
+  /**
+   * Draw the web for `profile`. `intro` highlights a first node to buy (§7.1).
+   * `focusId` opens that node's card and centres it (a Next goal's tap, playtest U2).
+   */
+  show(profile: Profile, intro: boolean, focusId?: string): void {
     this.profile = profile;
     this.hinted = intro ? this.src.web.nextGoal(profile)?.node.id ?? null : null;
     this.hint.hidden = !intro;
@@ -202,8 +206,29 @@ export class WebView<N extends WebNodeDef> {
     this.fitted = false;
     this.redraw();
     this.renderDetail();
-    // Fit once the view has a size (it may only just have been unhidden).
-    requestAnimationFrame(() => this.fit());
+    // Fit once the view has a size (it may only just have been unhidden), then
+    // focus: a fit afterwards would undo it.
+    requestAnimationFrame(() => {
+      this.fit();
+      if (focusId) this.focus(focusId);
+    });
+  }
+
+  /** Select `id` and pan so it sits at the view's centre (playtest U2). Keeps the zoom. */
+  focus(id: string): void {
+    if (!this.panTo(id)) return;
+    this.select(id);
+  }
+
+  /** Pan so `id` sits at the view's centre, keeping the zoom. False for no such node shown. */
+  private panTo(id: string): boolean {
+    const n = this.src.web.node(id);
+    const p = this.profile;
+    if (!n || !p || this.src.web.states(p).get(id) === 'hidden') return false;
+    const at = position(n);
+    this.view = { ...this.view, x: -at.x * this.view.scale, y: -at.y * this.view.scale };
+    this.applyView();
+    return true;
   }
 
   /**
@@ -250,6 +275,8 @@ export class WebView<N extends WebNodeDef> {
     const h = this.svg.clientHeight;
     const v = this.view;
     this.world.setAttribute('transform', `translate(${w / 2 + v.x} ${h / 2 + v.y}) scale(${v.scale})`);
+    // The level labels keep the 12 px floor however far the web is zoomed out (A2).
+    this.world.style.setProperty('--label-k', String(Math.max(1, 1 / v.scale)));
   }
 
   private redraw(): void {
@@ -287,7 +314,11 @@ export class WebView<N extends WebNodeDef> {
     root.appendChild(el('circle', { r: ROOT_RADIUS }));
     root.appendChild(iconUse(this.src.rootIcon, ROOT_RADIUS * 1.2));
     nodes.appendChild(root);
+    // A redraw replaces every node: a keyboard player's focus stays on theirs (A1).
+    const active = document.activeElement;
+    const focused = active instanceof SVGGElement && this.world.contains(active) ? active.dataset.id : undefined;
     this.world.replaceChildren(links, nodes);
+    if (focused) this.nodeEl(focused)?.focus({ preventScroll: true });
     if (this.fitted) this.applyView();
     this.renderQueue();
   }
@@ -306,7 +337,11 @@ export class WebView<N extends WebNodeDef> {
     if (pin >= 0) classes.push('is-pinned');
     const off = this.actions.off?.(p, n.id) ?? false;
     if (off) classes.push('is-off');
-    const g = el('g', { class: classes.join(' '), transform: `translate(${at.x} ${at.y})`, 'data-id': n.id });
+    // A button to the keyboard and to a screen reader (A1): Tab reaches it, Enter or Space opens its card.
+    const g = el('g', {
+      class: classes.join(' '), transform: `translate(${at.x} ${at.y})`, 'data-id': n.id,
+      tabindex: '0', role: 'button', 'aria-label': this.nodeLabel(n, state, level, p),
+    });
     g.appendChild(el('circle', { class: 'forge-hit', r: Math.max(r, HIT_RADIUS) }));
     let shape: SVGElement;
     if (n.type === 'keystone') {
@@ -376,6 +411,26 @@ export class WebView<N extends WebNodeDef> {
       g.appendChild(t);
     }
     return g;
+  }
+
+  /**
+   * A node as a screen reader reads it (A1): "Sharpened, Might minor, level 1
+   * of 5, 14 shards"; "Unknown node" in the fog; a sealed one by what it waits for.
+   */
+  private nodeLabel(n: N, state: NodeState, level: number, p: Profile): string {
+    if (state === 'fog') return `Unknown ${n.type}, ${this.src.branchName(n.branch)}`;
+    if (state === 'sealed') return `${n.name}. ${this.src.sealLine(n, p)}`;
+    const web = this.src.web;
+    const max = web.maxOf(p, n);
+    const parts = [n.name, `${this.src.branchName(n.branch)} ${n.type}`];
+    if (n.maxLevel > 1) parts.push(max === Infinity ? `level ${level}` : `level ${level} of ${max}`);
+    if (level < max) {
+      parts.push(`${formatNumber(web.cost(n, level, p))} ${this.src.currencyName.toLowerCase()}`);
+    } else {
+      parts.push(n.maxLevel > 1 ? 'maxed' : 'owned');
+    }
+    if (this.actions.off?.(p, n.id)) parts.push('switched off');
+    return parts.join(', ');
   }
 
   /**
@@ -489,8 +544,9 @@ export class WebView<N extends WebNodeDef> {
       const affordable = web.canAfford(p, id);
       buy.className = `btn forge-buy${affordable ? ' is-affordable' : ''}`;
       buy.disabled = !affordable;
-      buy.innerHTML = `${iconMarkup(this.src.currencyIcon)}<span>${formatNumber(cost)}</span>`;
+      // A verb on every button (AGENTS.md, playtest U8): "Buy ◆ 8", "Upgrade ◆ 1.50K".
       const verb = level >= n.maxLevel ? this.src.beyond.verb : level > 0 ? 'Upgrade' : 'Buy';
+      buy.innerHTML = `<span class="forge-buy-verb">${verb}</span>${iconMarkup(this.src.currencyIcon)}<span>${formatNumber(cost)}</span>`;
       buy.setAttribute('aria-label', `${verb} for ${formatNumber(cost)} ${this.src.currencyName.toLowerCase()}`);
       buy.addEventListener('click', () => this.buy(id));
       if (!web.isBuyable(p, id)) buy.disabled = true;
@@ -615,9 +671,24 @@ export class WebView<N extends WebNodeDef> {
       this.hinted = null;
       this.hint.hidden = true;
     }
+    // The card redraws its buttons: a keyboard player keeps their place (A1).
+    const inCard = this.detail.contains(document.activeElement);
     this.redraw();
     this.renderDetail();
+    if (inCard) this.focusCard(id);
     this.ripple(id);
+  }
+
+  /** Focus the open card's buy button, or else its first control, or else the node itself (A1). */
+  private focusCard(id: string): void {
+    const target = this.detail.querySelector<HTMLElement>('.forge-buy:not(:disabled)')
+      ?? this.detail.querySelector<HTMLElement>('button:not(:disabled), [role="switch"]')
+      ?? this.nodeEl(id);
+    target?.focus({ preventScroll: true });
+  }
+
+  private nodeEl(id: string): SVGGElement | null {
+    return [...this.world.querySelectorAll<SVGGElement>('.forge-node')].find((g) => g.dataset.id === id) ?? null;
   }
 
   /** The purchase ripple (§10.3): a ring from the node, then the owned web lights outward. */
@@ -648,10 +719,16 @@ export class WebView<N extends WebNodeDef> {
     }
   }
 
-  /** The back button: close the open node's card. False when none is open. */
+  /**
+   * The back button (and Escape): close the open node's card. False when none
+   * is open. Focus inside the card goes back to its node (A1).
+   */
   back(): boolean {
     if (this.selected === null) return false;
+    const id = this.selected;
+    const inCard = this.detail.contains(document.activeElement);
     this.select(null);
+    if (inCard) this.nodeEl(id)?.focus({ preventScroll: true });
     return true;
   }
 
@@ -670,6 +747,26 @@ export class WebView<N extends WebNodeDef> {
 
   private bindGestures(): void {
     const svg = this.svg;
+    // The keyboard (A1): Enter or Space on a node opens its card and moves to
+    // its buy button; Escape is the app's back, which closes the card (`back`).
+    svg.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const g = (e.target as Element | null)?.closest?.<SVGGElement>('.forge-node');
+      const id = g?.dataset.id;
+      if (!id) return;
+      e.preventDefault();
+      this.select(id);
+      this.focusCard(id);
+    });
+    // A node reached by Tab is panned into view; one focused by a tap is not (the web would jump under the finger).
+    svg.addEventListener('focusin', (e) => {
+      const g = (e.target as Element | null)?.closest?.<SVGGElement>('.forge-node');
+      if (!g?.dataset.id || !g.matches(':focus-visible')) return;
+      const box = g.getBoundingClientRect();
+      const view = svg.getBoundingClientRect();
+      const inside = box.left >= view.left && box.right <= view.right && box.top >= view.top && box.bottom <= view.bottom;
+      if (!inside) this.panTo(g.dataset.id);
+    });
     svg.addEventListener('pointerdown', (e) => {
       svg.setPointerCapture(e.pointerId);
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });

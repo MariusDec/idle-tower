@@ -404,18 +404,28 @@ export interface CardFaceOptions {
   anomaly?: AnomalyId;
 }
 
+/**
+ * How a card marks newness (playtest B6): the NEW pill, or, on a card that is
+ * also suggested, a dot before its kind line (`is-first`), since the two
+ * pills together overflow a narrow card.
+ */
+export function newMark(isNew: boolean, suggested: boolean): { pill: boolean; dot: boolean } {
+  return { pill: isNew && !suggested, dot: isNew && suggested };
+}
+
 /** A card's face, as the draft draws it; the build strip's peek draws the same. */
 export function cardFace(card: Card, opts: CardFaceOptions = {}): HTMLElement {
   const { suggested = false, isNew = false, badges = [], owned = false, anomaly } = opts;
   const { entry, line, kind } = describe(card, anomaly);
+  const mark = newMark(isNew, suggested);
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = `draft-card draft-card-${card.kind}${suggested ? ' is-suggested' : ''}`;
-  el.setAttribute('aria-label', `${entry.name}. ${line}`);
+  el.className = `draft-card draft-card-${card.kind}${suggested ? ' is-suggested' : ''}${mark.dot ? ' is-first' : ''}`;
+  el.setAttribute('aria-label', `${isNew ? 'New. ' : ''}${entry.name}. ${line}`);
 
   const head = document.createElement('div');
   head.className = 'draft-card-head';
-  if (isNew) {
+  if (mark.pill) {
     const stamp = document.createElement('span');
     stamp.className = 'draft-card-new';
     stamp.textContent = 'New';

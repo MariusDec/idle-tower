@@ -149,6 +149,11 @@ through an exhaustive switch:
 The one automation that reaches the sim is the Tactician's list, as
 `config.priority`.
 
+A profile's very first run (`firstRun`: no run banked, nothing bought, the
+first draft still to teach) adds one more `StatMod`, the first run's ward:
+Max HP +`BALANCE.tutorial.firstRunHp` (playtest F1). No later run, and no
+tool's synthetic tower, wears it.
+
 Twin Mount is read at `createRun`: a second weapon from the pool's spares,
 on the run's `loadout` stream. It is not mounted: it waits in
 `run.twinOffer`, and the run's first draft holds it like a fusion

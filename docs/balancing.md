@@ -941,3 +941,57 @@ Rejected on the way, measured on copies:
   Forgeheart and Glaives after the Hollow King; first evolution 87:07.
 - Glaives alone to Forgeheart (100000 or 36000): weapons-first Prism tail,
   5 of 16 seeds past 110 min (worst 152:07).
+
+## Playtest 2026-12: the first run's ward, and a beaten Wake boss (2026-12-01)
+
+`plans/playtest-2026-12.md` F1 and F2.
+
+**F1, the first run's ward.** A profile's first run (no run banked, no node
+bought, the first draft still to teach: `meta/runConfig.ts#firstRun`) gets
+Max HP +50% (`BALANCE.tutorial.firstRunHp`). Meta only: no later run feels
+it, and a tool's synthetic tower (a Forge preset, or inspect's veterans past
+the first draft) never does.
+
+The playtest's sub-minute first runs (6 of 40 under `npm run inspect --
+--seeds 40`, at wave 4–5) are inspect's veteran towers, which skip the
+first draft (`tutorial.firstDraft` set). The pacing bot's real first run,
+with its forced first draft, on 40 seeds (`runPacing`, first run only):
+
+| | Before | +25% | After (+50%) |
+|---|---|---|---|
+| Median | 101.3 s | 102.0 s | 104.1 s |
+| Under 60 s / under 90 s | 0 / 9 | 0 / 5 | 0 / 3 |
+| Shortest / longest | 67.4 / 133.7 s | 68.9 / 135.1 s | 80.9 / 160.1 s |
+| Death waves | 7–13 (median 9) | 7–13 | 7–14 (median 9) |
+
+Inspect's wave 4–5 deaths fall to a DPS shortfall (seed 33: two level-ups,
+17 DPS, five bodies carried into wave 5), which HP only delays: with the
+ward on its veterans (measured, then dropped) the run length median went
+102 → 105 s and wave 4–5 deaths 6 → 5. CI's check now reads all eight
+profiles' first runs: median ≥ 90 s, at most one under 60 s, each under
+180 s and paying for a node.
+
+| `npm run pacing -- --hours 1.5 --seeds 8` | Before | After |
+|---|---|---|
+| P3 | 28:22 | 28:12 |
+| P4 | 31:22 | 31:23 |
+| I1a / I3 / I6 / W1 | 8/8 each | 8/8 each |
+| Eight first runs (s) | 121 109 123 111 116 80 131 123 | 124 112 124 112 118 93 132 124 |
+
+**F2, a beaten Wake boss: measured, nothing changed.** The playtest's
+Thunderhead fell in 8:03 with the tower never under 99%. The bot's cleared
+profiles (`npm run inspect -- --seed 2k --frontier --region R --stop-boss`,
+k = 1…6: the profile at that boss's first fall) read:
+
+| Region | Boss seconds (6 cleared seeds) | Median | Stood | Tower ended the fight at full HP |
+|---|---|---|---|---|
+| 9 Carillon | 37 40 33 47 52 34 | 0:39 | 0 | 6/6 |
+| 10 Astrolabe | 214 stood 113 254 271 126 | 3:54 | 1 | 2/6 |
+| 11 Leviathan | 105 103 95 149 101 86 | 1:42 | 0 | 6/6 |
+| 12 Colossus | 217 188 155 161 182 166 | 2:54 | 0 | 1/6 |
+| 13 Thunderhead | stood 164 307 241 186 stood | 4:10 | 2 | 2/6 (one 2 HP short) |
+
+The bot's beaten Thunderhead is a real fight: two of six towers fall to
+it, and four end it hurt. The 8-minute, no-threat fight is the human's
+tower, not the bot's; the gap is open (the playtest's drafts, its ultimate
+use). §6 D5 stays the owner's: nothing is shattered or sped up.

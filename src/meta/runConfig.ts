@@ -35,6 +35,16 @@ export const FIRST_DRAFT: readonly Card[] = [
 ];
 
 /**
+ * A profile's very first run (playtest F1): no run banked, nothing bought,
+ * and the first draft still to teach. The last two keep the tools' synthetic
+ * towers (a Forge preset on a fresh profile, `tools/inspect.ts#veteran` past
+ * the first draft) from wearing the first run's ward.
+ */
+export function firstRun(profile: Profile): boolean {
+  return profile.records.runs === 0 && Object.keys(profile.forge).length === 0 && !profile.tutorial.firstDraft;
+}
+
+/**
  * Profile → frozen `RunConfig` (§12.3). Resolves the chosen frame and region
  * and every Forge, Constellation and relic effect once per run, so the sim
  * never sees the profile. The region's rule is the sim's: it reads the
@@ -143,6 +153,8 @@ export function buildRunConfig(profile: Profile, extra: readonly TrialRule[] = [
     if (p.starred || pool.includes(p.id)) continue;
     if (!p.joinsWith || pool.includes(p.joinsWith)) pool.push(p.id);
   }
+  // The first run's ward (playtest F1): a profile that has never banked a run, so never bought a node.
+  if (firstRun(profile)) mods.push({ key: 'maxHp', pct: BALANCE.tutorial.firstRunHp });
   // A Trial's slots (N5) are a ceiling on what the Forge gave.
   if (rules.weaponSlots !== undefined) weaponSlots = Math.min(weaponSlots, rules.weaponSlots);
   if (rules.passiveSlots !== undefined) passiveSlots = Math.min(passiveSlots, rules.passiveSlots);

@@ -141,4 +141,6 @@ state, so a snapshot keeps them.
 ## NEW stamps
 
 `profile.seenCards` remembers every card key ever offered; a card not in it
-wears a NEW stamp, and the results screen lists the run's discoveries.
+wears a NEW stamp (or, when it is also the suggestion, a dot before its kind
+line: `ui/draft.ts#newMark`), and the results screen lists the run's
+discoveries as *seen*.

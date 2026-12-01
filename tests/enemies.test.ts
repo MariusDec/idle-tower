@@ -169,6 +169,8 @@ describe('Frost Ring and Aegis (§11.2, §11.6)', () => {
   it('the Bastion starts with Frost Ring and +50% Max HP', () => {
     const p = newProfile(0);
     p.bosses['bog-mother'] = { kills: 1, fastest: 60 };
+    // A boss down is a run banked: no first run's ward (playtest F1).
+    p.records.runs = 1;
     p.frame = 'bastion';
     const run = createRun(buildRunConfig(p), 1);
     expect(run.weapons[0].id).toBe('frost-ring');

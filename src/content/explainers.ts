@@ -18,6 +18,8 @@ export type ExplainerId =
   | 'tower'
   | 'stored'
   | 'forge'
+  | 'keystones'
+  | 'weapons'
   | 'map'
   | 'trials'
   | 'sealed'
@@ -28,6 +30,7 @@ export type ExplainerId =
   | 'bestiary'
   | 'relics'
   | 'recipes'
+  | 'alchemy'
   | 'frames'
   | 'rifts'
   | 'cursed'
@@ -70,11 +73,22 @@ export const EXPLAINERS: readonly ExplainerDef[] = [
     ],
   },
   {
+    // Only what the first web shows (playtest U3): keystones and the weapon cadence wait for their own cards.
     id: 'forge', view: 'forge', title: 'The Forge',
     lines: [
       'Shards from every run are spent here, on upgrades that last forever. Buying a node reveals its neighbours.',
-      'Minor nodes are stat steps you can level up. Notables unlock something new: a weapon, a slot, an automation. Keystones are big trades that shape a build.',
-      'Some nodes are sealed until you defeat a particular boss.',
+      'Minor nodes are stat steps you can level up. Notables unlock something new: a weapon, a slot, an automation. Some nodes are sealed until you defeat a particular boss.',
+    ],
+  },
+  {
+    id: 'keystones', view: 'forge', title: 'Keystones',
+    lines: [
+      'Keystones, the six-sided nodes, are big trades that shape a build: something gained, something given up.',
+    ],
+  },
+  {
+    id: 'weapons', view: 'forge', title: 'Forge weapons',
+    lines: [
       'Weapons come one at a time: a new one is offered in your next drafts, and the next weapon waits until you have carried it in three runs.',
     ],
   },
@@ -145,10 +159,17 @@ export const EXPLAINERS: readonly ExplainerDef[] = [
     ],
   },
   {
+    // Alchemy is told once it is owned (playtest U3), not with the Recipe Book about an hour before.
     id: 'recipes', view: 'collection', title: 'Recipes',
     lines: [
-      'Once the Forge’s Alchemy is owned, a weapon at level 5 with its partner passive at level 5 can evolve into something stronger: its card joins the draft. The Recipe Book tracks the pairs.',
+      'The Recipe Book tracks pairs: a weapon and the passive that is its partner.',
       'Carrying a weapon reveals its half of a recipe. Taking it to its last level adds a riddle that points at the other half.',
+    ],
+  },
+  {
+    id: 'alchemy', view: 'collection', title: 'Alchemy',
+    lines: [
+      'With the Forge’s Alchemy owned, a weapon at level 5 with its partner passive at level 5 can evolve into something stronger: its card joins the draft.',
     ],
   },
   {
@@ -254,7 +275,8 @@ export const EXPLAINERS: readonly ExplainerDef[] = [
   },
   {
     id: 'aura', view: 'run', title: 'Elite auras',
-    lines: ['This elite wears an aura, shown by its halo: a power for itself or its neighbours, so it is often worth killing first.'],
+    // The tower picks its own targets (playtest U4): the card promises no choice the player can't make.
+    lines: ['This elite wears an aura, shown by its halo: a power for itself or its neighbours, and area and chain weapons reach it through the crowd.'],
   },
 ];
 

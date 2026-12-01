@@ -36,3 +36,11 @@ export function formatDuration(seconds: number): string {
   const m = Math.floor(s / 60);
   return `${m}:${String(s % 60).padStart(2, '0')}`;
 }
+
+/**
+ * HP as the HUD shows it: rounded up, so a sliver left never reads 0, but
+ * never above the rounded max (float noise in `maxHp` made 220 read 221).
+ */
+export function hpShown(hp: number, max: number): number {
+  return Math.max(0, Math.min(Math.ceil(hp - 1e-9), Math.round(max)));
+}

@@ -4,7 +4,8 @@ import { tacticsKey } from './automation';
 import { boardOpen } from './contracts';
 import { collectionPages, hubUnlocks, ownedCursed, rushOpen, trophyCount } from './collection';
 import { abyssPlayable, act2Playable, hubUnlocksFor, sealedRegion, type Plan } from './plan';
-import { towerTier } from './forge';
+import { FORGE_WEB, levelOf, towerTier, weaponOf } from './forge';
+import { FORGE } from '../content/forge';
 import type { Profile } from './profile';
 import { margin } from './secrets';
 import { omenOpen } from './omen';
@@ -22,6 +23,14 @@ export function explainerOpen(profile: Profile, id: ExplainerId, plan: Plan = 'f
       return profile.storedLight > 0 || profile.records.storedBurned > 0;
     case 'forge':
       return hubUnlocks(profile).forge;
+    // Told when there is one to see (playtest U3): a keystone out of the fog.
+    case 'keystones': {
+      const states = FORGE_WEB.states(profile);
+      return FORGE.some((n) => n.type === 'keystone' && states.get(n.id) !== 'hidden' && states.get(n.id) !== 'fog');
+    }
+    // Told once the first Forge weapon is owned (playtest U3), when the cadence starts to matter.
+    case 'weapons':
+      return FORGE.some((n) => weaponOf(n) !== null && levelOf(profile, n.id) > 0);
     case 'map':
       return hubUnlocks(profile).map;
     case 'trials':
@@ -42,6 +51,8 @@ export function explainerOpen(profile: Profile, id: ExplainerId, plan: Plan = 'f
       return collectionPages(profile).relics;
     case 'recipes':
       return collectionPages(profile).recipes;
+    case 'alchemy':
+      return levelOf(profile, 'alchemy') > 0;
     case 'frames':
       return collectionPages(profile).frames;
     case 'rifts':

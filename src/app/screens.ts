@@ -25,3 +25,33 @@ export function canTransition(from: Screen, to: Screen): boolean {
 export function assertTransition(from: Screen, to: Screen): void {
   if (!canTransition(from, to)) throw new Error(`illegal screen transition ${from} → ${to}`);
 }
+
+/**
+ * A story card (the Act 1 ending, the Abyss's opening) waits for a free hub
+ * (playtest B3): its delay past, on the hub, with no modal and no Settings
+ * over it. It never lands on another card or on a running arena.
+ */
+export function storyReady(
+  now: number,
+  story: { at: number } | null,
+  screen: Screen,
+  modalOpen: boolean,
+  settingsOpen: boolean,
+): boolean {
+  return story !== null && now >= story.at && screen === 'hub' && !modalOpen && !settingsOpen;
+}
+
+/**
+ * A mid-run explainer waits for a free arena (R1 §4, playtest B4): not over
+ * the pause menu, another card, Settings, an open draft or a rift being
+ * chosen, and never once the run is over.
+ */
+export function runCardReady(
+  run: { draft: unknown; rift: { phase: string } | null; outcome: unknown },
+  paused: boolean,
+  modalOpen: boolean,
+  settingsOpen: boolean,
+): boolean {
+  if (paused || modalOpen || settingsOpen || run.outcome) return false;
+  return run.draft === null && run.rift?.phase !== 'choosing';
+}

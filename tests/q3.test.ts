@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { newMark } from '../src/ui/draft';
+import { CARD_TAG } from '../src/ui/results';
 import { newProfile, type Profile } from '../src/meta/profile';
 import { buildRunConfig } from '../src/meta/runConfig';
 import { bankRun } from '../src/meta/results';
@@ -317,5 +319,42 @@ describe('Trials (N5)', () => {
     const p = profile({}, ['gatekeeper', 'bog-mother', 'prism']);
     p.trials['glass-omen'] = true;
     expect(buildRunConfig(p).behaviours['deep-arc']).toBe(1);
+  });
+});
+
+describe('NEW and SUGGESTED on one card (playtest B6)', () => {
+  it('a suggested new card drops the NEW pill for a dot on its kind line', () => {
+    expect(newMark(true, true)).toEqual({ pill: false, dot: true });
+  });
+  it('a new card not suggested keeps its pill; an old card has neither', () => {
+    expect(newMark(true, false)).toEqual({ pill: true, dot: false });
+    expect(newMark(false, true)).toEqual({ pill: false, dot: false });
+    expect(newMark(false, false)).toEqual({ pill: false, dot: false });
+  });
+});
+
+describe('Results finds (playtest U5)', () => {
+  it('tags a card seen in a draft as seen, not as a gain', () => {
+    expect(CARD_TAG.weapon).toBe('Weapon seen');
+    expect(CARD_TAG.passive).toBe('Passive seen');
+    expect(CARD_TAG.anomaly).toBe('New anomaly');
+  });
+});
+
+describe('the first run’s ward (playtest F1)', () => {
+  it('a fresh profile’s first run gets the Max HP ward, and no later run does', () => {
+    const p = newProfile(0);
+    expect(buildRunConfig(p).mods).toContainEqual({ key: 'maxHp', pct: BALANCE.tutorial.firstRunHp });
+    p.records.runs = 1;
+    expect(buildRunConfig(p).mods.some((m) => m.key === 'maxHp' && m.pct === BALANCE.tutorial.firstRunHp)).toBe(false);
+  });
+  it('a tool’s synthetic tower (a Forge on a fresh profile, or past the first draft) never wears it', () => {
+    const ward = (p: Profile): boolean => buildRunConfig(p).mods.some((m) => m.key === 'maxHp' && m.pct === BALANCE.tutorial.firstRunHp);
+    const bought = newProfile(0);
+    bought.forge = { 'might-damage': 1 };
+    expect(ward(bought)).toBe(false);
+    const taught = newProfile(0);
+    taught.tutorial.firstDraft = true;
+    expect(ward(taught)).toBe(false);
   });
 });

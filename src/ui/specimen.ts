@@ -140,12 +140,13 @@ export function mountSpecimen(host: HTMLElement): void {
       <div class="specimen-row">
         <span class="draft-card-new">New</span>
         <span class="draft-card-suggested">Suggested</span>
+        <span class="draft-card is-first"><span class="draft-card-kind">New passive</span></span>
         <span class="draft-card-badge">Completes</span>
         <span class="rift-rarity is-rare">Rare</span>
       </div>
       <ul class="results-gains">
         <li class="results-gain is-feat">${iconMarkup('trophy')}<span class="results-gain-text"><span class="results-gain-name">A feat</span></span><span class="results-gain-tag">Feat</span></li>
-        <li class="results-gain is-find">${iconMarkup('crossed-swords')}<span class="results-gain-text"><span class="results-gain-name">A find</span><span class="results-gain-note">With a note</span></span><span class="results-gain-tag">New weapon</span></li>
+        <li class="results-gain is-find">${iconMarkup('crossed-swords')}<span class="results-gain-text"><span class="results-gain-name">A find</span><span class="results-gain-note">With a note</span></span><span class="results-gain-tag">Weapon seen</span></li>
       </ul>
       <div class="modal-card">
         <h2 class="modal-title">Paused</h2>

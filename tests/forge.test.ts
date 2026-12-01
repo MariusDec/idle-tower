@@ -287,6 +287,8 @@ describe('Forge: one weapon at a time (plans/forge-weapon-pacing.md)', () => {
 describe('Forge: keystones switch off and on (§11.4)', () => {
   it('only an owned keystone switches; off, no run applies it; on again, it does', () => {
     const p = newProfile(0);
+    // Past the first run, whose ward (playtest F1) only an empty Forge wears.
+    p.records.runs = 1;
     expect(toggleKeystone(p, 'glass-cannon')).toBe(false);
     expect(toggleKeystone(p, 'might-damage')).toBe(false);
     const bare = buildRunConfig(p);

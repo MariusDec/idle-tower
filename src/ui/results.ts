@@ -19,7 +19,7 @@ import type { AnomalyId, ContentEntry, PassiveId, RelicId, WeaponId } from '../c
 import { curseLine, isCursed } from '../content/cursed';
 import { formatDuration, formatNumber } from '../core/format';
 import { SECRET_BY_ID } from '../content/secrets';
-import { motionReduced, setAriaLabel, setStyle, setText } from './dom';
+import { motionReduced, setAriaLabel, setStyle, setText, toggleClass } from './dom';
 import { regionByIndex } from '../content/regions';
 import { bandDots, digits } from '../meta/omen';
 import { icon, iconMarkup } from './icon';
@@ -92,8 +92,12 @@ function gain(iconId: Parameters<typeof icon>[0], name: string, tag: string | No
   return li;
 }
 
-/** What a discovered card is called in its tag, from its `cardKey` kind. */
-const CARD_TAG: Readonly<Record<string, string>> = { weapon: 'New weapon', passive: 'New passive', anomaly: 'New anomaly' };
+/**
+ * What a discovered card is called in its tag, from its `cardKey` kind. A
+ * weapon or passive is listed once *seen* in a draft, taken or not, so its
+ * tag says seen, never a gain (playtest U5); an anomaly is listed only once taken.
+ */
+export const CARD_TAG: Readonly<Record<string, string>> = { weapon: 'Weapon seen', passive: 'Passive seen', anomaly: 'New anomaly' };
 
 /** A record's tag: the old value struck through, then the new one. */
 function recordTag(r: { old: number; now: number }, fmt: (n: number) => string): Node {
@@ -167,7 +171,7 @@ export class ResultsScreen {
   /** The Daily Omen's block (plans/late-game/11 §2), in place of the shards. */
   private readonly omen: HTMLElement;
   private omenLine = '';
-  private readonly next: HTMLElement;
+  private readonly next: HTMLButtonElement;
   private readonly nextIcon: HTMLElement;
   private readonly nextName: HTMLElement;
   private readonly nextFill: HTMLElement;
@@ -187,9 +191,13 @@ export class ResultsScreen {
   /** Pause / resume the auto-restart countdown; shown only while it runs. */
   private readonly hold: HTMLButtonElement;
 
-  /** `onForge` leads to the hub (the Map, after a first boss kill); `onAgain` starts the next run. */
+  /**
+   * `onForge` leads to the hub (the Map, after a first boss kill); with a
+   * node id, to the Forge with that node open (the Next upgrade line, U2).
+   * `onAgain` starts the next run.
+   */
   constructor(
-    host: HTMLElement, onForge: () => void, private readonly onAgain: () => void,
+    host: HTMLElement, onForge: (focus?: string) => void, private readonly onAgain: () => void,
     /** Wear a cursed relic just claimed (plans/late-game/03 §2); `done(worn)` redraws its button. */
     private readonly onWear: (id: RelicId, done: (worn: boolean) => void) => void = () => {},
     /** Retry a contract not met (plans/late-game/10 §2). */
@@ -230,13 +238,14 @@ export class ResultsScreen {
           <button type="button" class="btn btn-primary results-report-close">Close</button>
         </div>
       </div>
-      <div class="results-next">
+      <div class="results-foot">
+      <button type="button" class="results-next">
         <span class="results-next-label">Next upgrade</span>
         <span class="results-next-icon"></span>
         <span class="results-next-name"></span>
-        <div class="results-next-bar"><div class="results-next-fill"></div></div>
+        <span class="results-next-bar"><span class="results-next-fill"></span></span>
         <span class="results-next-value"></span>
-      </div>
+      </button>
       <div class="results-actions">
         <button type="button" class="btn results-forge">Forge</button>
         <button type="button" class="btn results-retry" hidden>Retry</button>
@@ -248,6 +257,7 @@ export class ResultsScreen {
           </svg>
           <span class="results-again-label">Run again</span>
         </button>
+      </div>
       </div>`;
     const q = <T extends HTMLElement>(sel: string): T => this.root.querySelector<T>(sel)!;
     this.heroN = q('.results-hero-n');
@@ -271,7 +281,7 @@ export class ResultsScreen {
         window.setTimeout(() => { copy.textContent = 'Copy result'; }, 1600);
       });
     });
-    this.next = q('.results-next');
+    this.next = q<HTMLButtonElement>('.results-next');
     this.nextIcon = q('.results-next-icon');
     this.nextName = q('.results-next-name');
     this.nextFill = q('.results-next-fill');
@@ -298,6 +308,13 @@ export class ResultsScreen {
       return true;
     };
     q('.results-forge').addEventListener('click', this.leave);
+    // The Next upgrade line opens its node in the Forge (playtest U2).
+    this.next.addEventListener('click', () => {
+      const id = this.next.dataset.node;
+      if (!id) return;
+      this.countdown = null;
+      onForge(id);
+    });
     this.hold = q<HTMLButtonElement>('.results-hold');
     this.hold.addEventListener('click', () => {
       this.paused = !this.paused;
@@ -319,8 +336,15 @@ export class ResultsScreen {
    * `hubLabel` names where the other button goes: the Forge, or the Map after a first kill.
    * `gate` names the region the free plan holds shut: its "opens" line becomes the paywall's prompt (§3.2).
    */
-  show(s: RunSummary, autoRestart: boolean, hubLabel = 'Forge', gate: string | null = null): void {
+  /**
+   * `lead: 'hub'` makes the hub button the primary and Run again secondary:
+   * a profile's first results, where the first lesson is the Forge
+   * (§7.1 "First death → Forge", playtest U1). One primary either way.
+   */
+  show(s: RunSummary, autoRestart: boolean, hubLabel = 'Forge', gate: string | null = null, lead: 'again' | 'hub' = 'again'): void {
     this.hubBtn.textContent = hubLabel;
+    toggleClass(this.hubBtn, 'btn-primary', lead === 'hub');
+    toggleClass(this.again, 'btn-primary', lead !== 'hub');
     // The hero number (plans/visual-identity.md §6.7): how far the run got, counted up.
     if (s.outcome === 'cleared' && s.rush) {
       this.hero(null, formatDuration(s.rush?.time ?? s.time), 'Boss Rush cleared');
@@ -445,6 +469,13 @@ export class ResultsScreen {
       setStyle(this.nextFill, 'transform', `scaleX(${goal.progress.toFixed(3)})`);
       setText(this.nextValue, goal.progress >= 1 ? 'Ready' : `${Math.floor(goal.progress * 100)}%`);
       this.next.classList.toggle('is-ready', goal.progress >= 1);
+      // A link to its node only when the hub button leads to the Forge: after a
+      // first kill it leads to the Map's ceremony, which a shortcut would skip.
+      const link = hubLabel === 'Forge';
+      this.next.disabled = !link;
+      if (link) this.next.dataset.node = goal.node.id;
+      else delete this.next.dataset.node;
+      this.next.setAttribute('aria-label', `Next upgrade: ${goal.node.name}, ${goal.progress >= 1 ? 'ready' : `${Math.floor(goal.progress * 100)}%`}${link ? '. Open it in the Forge' : ''}`);
     }
 
     this.reportBody.replaceChildren(...this.details(s));

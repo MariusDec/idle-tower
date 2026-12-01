@@ -19,7 +19,9 @@ export interface HubGoal {
   /** 0–1 when the goal has a measure, else null. */
   progress: number | null;
   /** The hub view a tap on the line opens (plans/late-game/10 §4.6); absent: the line is no link. */
-  open?: 'contracts';
+  open?: 'contracts' | 'forge' | 'stars';
+  /** With `open: 'forge' | 'stars'`: the node to select and centre there (playtest U2). */
+  node?: string;
 }
 
 /** A contract as the Next line reads it. */
@@ -38,7 +40,7 @@ function contractGoal(text: string): HubGoal {
  */
 export function hubGoal(profile: Profile, plan: Plan = 'full'): HubGoal | null {
   const node = nextGoal(profile);
-  if (node && node.progress >= 1) return { icon: node.node.icon, text: `Forge: ${node.node.name} is ready`, progress: 1 };
+  if (node && node.progress >= 1) return { icon: node.node.icon, text: `Forge: ${node.node.name} is ready`, progress: 1, open: 'forge', node: node.node.id };
   const pinned = contractById(profile, profile.contracts.pinned);
   if (pinned) return contractGoal(contractText(pinned));
   const region = playableFrontier(profile, plan);
@@ -50,7 +52,7 @@ export function hubGoal(profile: Profile, plan: Plan = 'full'): HubGoal | null {
   const act2 = act2Playable(profile, plan);
   if (act2) {
     const star = STAR_WEB.nextGoal(profile);
-    if (star && star.progress >= 1) return { icon: star.node.icon, text: `Stars: ${star.node.name} is ready`, progress: 1 };
+    if (star && star.progress >= 1) return { icon: star.node.icon, text: `Stars: ${star.node.name} is ready`, progress: 1, open: 'stars', node: star.node.id };
   }
   let feat: { icon: IconId; text: string; progress: number } | null = null;
   // Not before the Feats tab opens (R1 §2): a goal shouldn't name a screen the player can't see yet.
@@ -70,5 +72,5 @@ export function hubGoal(profile: Profile, plan: Plan = 'full'): HubGoal | null {
   if (act2) {
     return { icon: 'fire-bowl', text: `Clear the ${region.name} at heat ${bestHeat(profile, region.index) + 1}`, progress: null };
   }
-  return node ? { icon: node.node.icon, text: `Forge: ${node.node.name}`, progress: node.progress } : null;
+  return node ? { icon: node.node.icon, text: `Forge: ${node.node.name}`, progress: node.progress, open: 'forge', node: node.node.id } : null;
 }

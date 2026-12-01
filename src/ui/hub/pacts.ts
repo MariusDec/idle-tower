@@ -5,7 +5,7 @@ import { inAbyss, inRush, selectedRegion } from '../../meta/collection';
 import { bestHeat, heat, heatShards, pactRank, recordStarlight } from '../../meta/pacts';
 import type { Profile } from '../../meta/profile';
 import { starGifts } from '../../meta/stars';
-import { icon } from '../icon';
+import { icon, iconMarkup } from '../icon';
 
 export interface PactActions {
   /** Set a pact's rank for the next run. */
@@ -32,16 +32,17 @@ export class PactsView {
     this.root.className = 'pacts';
     this.root.innerHTML = `
       <header class="view-head">
+        <button type="button" class="view-back" aria-label="Back">${iconMarkup('io-chevron-back')}</button>
         <h2 class="view-title">Pacts</h2>
         <span class="pacts-heat"></span>
       </header>
       <p class="collection-note pacts-note"></p>
-      <ul class="entry-list pacts-list"></ul>
-      <button type="button" class="btn tactics-done">Done</button>`;
+      <ul class="entry-list pacts-list"></ul>`;
     this.heatN = this.root.querySelector('.pacts-heat')!;
     this.note = this.root.querySelector('.pacts-note')!;
     this.list = this.root.querySelector('.pacts-list')!;
-    this.root.querySelector('.tactics-done')!.addEventListener('click', () => actions.done());
+    // Back to where it was opened from (playtest U6): a chevron in the title row, not a full-width Done.
+    this.root.querySelector('.view-back')!.addEventListener('click', () => actions.done());
     host.appendChild(this.root);
   }
 
