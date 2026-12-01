@@ -71,7 +71,7 @@ import { ScreenAwake } from '../platform/awake';
 import { Loop, SIM_DT } from './loop';
 import { Synth } from '../audio/synth';
 import { Cues } from '../audio/cues';
-import { assertTransition, runCardReady, storyReady, type Screen } from './screens';
+import { assertTransition, runCardReady, runCardStale, storyReady, type Screen } from './screens';
 import { bindZoom } from '../ui/zoom';
 import { bindClaim, type ClaimTarget } from '../ui/claim';
 import { RiftPanel } from '../ui/rift';
@@ -1344,6 +1344,9 @@ export class App {
    */
   private showRunCard(run: RunState): void {
     if (this.runCards.length === 0 || !runCardReady(run, this.paused, this.modal.open, this.settings.open)) return;
+    // A card whose moment passed while it waited (the rift shut) is dropped unread.
+    this.runCards = this.runCards.filter((id) => !runCardStale(id, run));
+    if (this.runCards.length === 0) return;
     const def = EXPLAINER_BY_ID[this.runCards.shift()!];
     this.paused = true;
     this.modal.show(def.title, explainerBody([def]), [{

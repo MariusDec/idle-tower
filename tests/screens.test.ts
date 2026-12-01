@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertTransition, canTransition, runCardReady, storyReady, type Screen } from '../src/app/screens';
+import { assertTransition, canTransition, runCardReady, runCardStale, storyReady, type Screen } from '../src/app/screens';
 
 describe('screen state machine', () => {
   it('allows the loop boot → hub → run → results → run → results → hub', () => {
@@ -52,5 +52,17 @@ describe('mid-run explainers wait for a free arena (playtest B4)', () => {
     expect(runCardReady(free, false, true, false)).toBe(false);
     expect(runCardReady(free, false, false, true)).toBe(false);
     expect(runCardReady({ ...free, outcome: { kind: 'fell' } }, false, false, false)).toBe(false);
+  });
+});
+
+describe('a rift card never outlives its rift (playtest B4)', () => {
+  it('drops the rift card once the rift is gone, never while it shows', () => {
+    expect(runCardStale('tear', { rift: { phase: 'shown' } })).toBe(false);
+    expect(runCardStale('tear', { rift: null })).toBe(true);
+    expect(runCardStale('tear', { rift: { phase: 'pending' } })).toBe(true);
+  });
+  it('keeps every other card', () => {
+    expect(runCardStale('aura', { rift: null })).toBe(false);
+    expect(runCardStale('champion', { rift: null })).toBe(false);
   });
 });

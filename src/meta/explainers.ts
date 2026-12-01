@@ -95,10 +95,30 @@ export function explainersFor(profile: Profile, view: ExplainerView, plan: Plan 
   return EXPLAINERS.filter((e) => e.view === view && explainerOpen(profile, e.id, plan));
 }
 
+/**
+ * Already learnt by doing, so never told unasked: a keystone bought, a second
+ * Forge weapon owned (the cadence lived through), an evolution made. These
+ * cards were split out of the Forge and Recipes cards (playtest U3), which a
+ * save from before had already read whole; this keeps them from coming back
+ * as news, with no save change. The "?" still tells them.
+ */
+export function practised(profile: Profile, id: ExplainerId): boolean {
+  switch (id) {
+    case 'keystones':
+      return FORGE.some((n) => n.type === 'keystone' && levelOf(profile, n.id) > 0);
+    case 'weapons':
+      return FORGE.filter((n) => weaponOf(n) !== null && levelOf(profile, n.id) > 0).length >= 2;
+    case 'alchemy':
+      return profile.recipes.found.length > 0;
+    default:
+      return false;
+  }
+}
+
 /** A view's explainers not yet read: what opening it tells unasked. */
 export function unreadExplainers(profile: Profile, view: ExplainerView, plan: Plan = 'full'): ExplainerDef[] {
   const seen = new Set(profile.tutorial.explained);
-  return explainersFor(profile, view, plan).filter((e) => !seen.has(e.id));
+  return explainersFor(profile, view, plan).filter((e) => !seen.has(e.id) && !practised(profile, e.id));
 }
 
 /** Mark explainers read, once the player has dismissed them. */

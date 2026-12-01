@@ -55,3 +55,12 @@ export function runCardReady(
   if (paused || modalOpen || settingsOpen || run.outcome) return false;
   return run.draft === null && run.rift?.phase !== 'choosing';
 }
+
+/**
+ * A mid-run explainer whose moment has passed: the rift card ("tap it before
+ * it closes") once its rift has shut, which a long draft can outlast (B4).
+ * Dropped unread, it is told at the next rift instead.
+ */
+export function runCardStale(id: string, run: { rift: { phase: string } | null }): boolean {
+  return id === 'tear' && run.rift?.phase !== 'shown';
+}

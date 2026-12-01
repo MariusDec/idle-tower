@@ -128,7 +128,8 @@ from overriding the phone's lock).
   web on its node, U2) and, as they unlock, the Forge,
   Map, Collection, Feats and Stars behind bottom tabs; Tactics and Pacts
   from the home view; the gear (settings) in its top-right corner; the
-  Begin run button always on screen. A dot on a tab means something there
+  Begin run button on screen everywhere but the Omen's view, which has its
+  own begin (playtest U6). A dot on a tab means something there
   is ready. A home taller than the space above the dock fades at its foot
   (`can-scroll`, playtest U7); the stats wrap to a second row before their
   figures touch.

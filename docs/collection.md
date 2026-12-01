@@ -44,6 +44,11 @@ what is on screen (playtest U3): the Forge's first card is shards, minor
 and notable nodes, and seals; *Keystones* waits for one out of the fog,
 *Forge weapons* (the one-at-a-time cadence) for the first Forge weapon
 owned, and *Alchemy* (Collection) for Alchemy owned, not the Recipe Book.
+None of the three is told unasked to a player who has already done it (a
+keystone bought, a second Forge weapon owned, an evolution made:
+`practised`): a save from before the split read them whole in the Forge
+and Recipes cards. A rift's card that waited out a draft is dropped if its
+rift has shut (`app/screens.ts#runCardStale`), and told at the next one.
 Opening a view tells its unread ones in one card (the Map waits for its
 light to spread, and any view for a story card waiting: the ending, the
 Abyss's opening, which tells it after), and `profile.tutorial.explained`

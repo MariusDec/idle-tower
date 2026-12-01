@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { newProfile, type Profile } from '../src/meta/profile';
 import { collectionPages, hubUnlocks } from '../src/meta/collection';
-import { explainerOpen, explainersFor, markExplained, unreadExplainers } from '../src/meta/explainers';
+import { explainerOpen, explainersFor, markExplained, practised, unreadExplainers } from '../src/meta/explainers';
 import { EXPLAINERS, type ExplainerView } from '../src/content/explainers';
 import { FORGE, FORGE_BY_ID } from '../src/content/forge';
-import { FORGE_WEB } from '../src/meta/forge';
+import { FORGE_WEB, weaponOf } from '../src/meta/forge';
 
 function killed(...bosses: string[]): Profile {
   const p = newProfile(0);
@@ -120,5 +120,33 @@ describe('the aura card promises no choice (playtest U4)', () => {
   it('never tells the player to pick a target', () => {
     const aura = EXPLAINERS.find((e) => e.id === 'aura')!;
     expect(aura.lines.join(' ')).not.toMatch(/killing first|target/i);
+  });
+});
+
+describe('the split cards never come back as news to a player who has done it (playtest U3)', () => {
+  it('a keystone bought, a second Forge weapon, an evolution made: not told unasked, still on the "?"', () => {
+    const p = killed();
+    markExplained(p, ['forge', 'recipes']);
+    const keystone = FORGE.find((n) => n.type === 'keystone')!;
+    const path: string[] = [];
+    for (let id: string | undefined = keystone.links[0]; id; id = FORGE_BY_ID[id]?.links[0]) path.unshift(id);
+    for (const id of path) p.forge[id] = 1;
+    expect(ids(unreadExplainers(p, 'forge'))).toContain('keystones');
+    p.forge[keystone.id] = 1;
+    expect(practised(p, 'keystones')).toBe(true);
+    expect(ids(unreadExplainers(p, 'forge'))).not.toContain('keystones');
+    expect(ids(explainersFor(p, 'forge'))).toContain('keystones');
+
+    p.forge.scattershot = 1;
+    expect(ids(unreadExplainers(p, 'forge'))).toContain('weapons');
+    const second = FORGE.find((n) => n.id !== 'scattershot' && weaponOf(n) !== null)!;
+    p.forge[second.id] = 1;
+    expect(practised(p, 'weapons')).toBe(true);
+    expect(ids(unreadExplainers(p, 'forge'))).not.toContain('weapons');
+
+    p.forge.alchemy = 1;
+    expect(ids(unreadExplainers(p, 'collection'))).toContain('alchemy');
+    p.recipes.found.push('anything');
+    expect(ids(unreadExplainers(p, 'collection'))).not.toContain('alchemy');
   });
 });
