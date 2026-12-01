@@ -9,7 +9,7 @@ four-weapon build, at 3× speed. Code: `render/quality.ts`,
 
 | Budget | How |
 |---|---|
-| at most 300 live enemies | `BALANCE.maxEnemies`: spawns wait while the field is full |
+| about 300 live enemies | `BALANCE.maxEnemies`: wave placement, spawner verbs and Floes wait while the field is full; a Chorus's siblings, a boss's summons, Echoes' shades and a Splitter's burst do not, so a full field can briefly run over |
 | capped weapon counts | `BALANCE.caps` (bolts 6, blades 8, drones 8, crescents 6, runes 8, tethers 6, slugs 4); past a cap, count becomes damage |
 | pooled effects | `effects.ts`: capped arrays, swap-remove, round-robin overwrite at the cap |
 | crowd separation | a spatial grid rebuilt each step (`core/spatialGrid.ts`) |
@@ -49,6 +49,15 @@ two-second windows of real frames, timing `Renderer.render` alongside.
 - Under the player's frame cap (below) the budget is the cap's own frame
   plus 2% (`frameBudget`): 34 ms at 30 fps, still 17 ms at 60. A 30 fps
   cap read against 17 ms would drop a tier every two seconds.
+- A drop has to pay for itself. If the first window after a drop is no
+  faster (at least 90% of the dropped window's mean frame) and drawing was
+  under a quarter of the frame, the slowness was the display's pace — a
+  browser or OS capping rAF (Chrome's Energy Saver, iOS Low Power Mode, a
+  phone's game launcher) — not the tier's. The scaler goes back up without
+  counting a failure, and from then on judges windows against that pace
+  plus 2%, until frames run a quarter faster than it (the cap lifted). A
+  GPU-bound phone still drops and stays dropped: its frames get faster on
+  the lower tier (plans/bugs-and-perf-2026-12.md B1).
 - Every change, a hidden page, a paused arena, a new frame cap or a dev
   `bench()` drops the window under way and warms up again. Speeds above 1× are measured: the
   sim's extra steps are part of the frame the player feels.
@@ -103,6 +112,10 @@ set lookup, so a kill no longer walks the field.
 
 **Caveats.** These are desktop numbers; the phone check (P1's gate, now
 with four-weapon evolved builds) is still open.
+Time on the phone with `npm run android:apk`, not `android:dev`: `cap run`
+syncs with its source maps inlined, so the JS the phone parses at boot is
+about six times the shipped size and the startup reading is skewed
+(plans/bugs-and-perf-2026-12.md B3).
 
 ### Enemy motion (to measure)
 

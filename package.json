@@ -24,8 +24,8 @@
     "android:dev": "npm run cap:sync && npx cap run android",
     "android:test-store": "REVENUECAT_TEST_STORE=1 npm run android:dev",
     "android:apk": "npm run cap:sync && cd android && ./gradlew assembleDebug",
-    "android:release": "npm run check:release && npm run cap:sync && cd android && ./gradlew assembleRelease",
-    "android:bundle": "npm run check:release && npm run cap:sync && cd android && ./gradlew bundleRelease",
+    "android:release": "npm run check:release && BLUE_HOUR_RELEASE=1 npm run cap:sync && npm run check:release -- --synced && cd android && ./gradlew assembleRelease",
+    "android:bundle": "npm run check:release && BLUE_HOUR_RELEASE=1 npm run cap:sync && npm run check:release -- --synced && cd android && ./gradlew bundleRelease",
     "android:open": "npx cap open android"
   },
   "devDependencies": {

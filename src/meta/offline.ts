@@ -81,3 +81,14 @@ export function offlineEarnings(profile: Profile, awaySeconds: number): OfflineE
   if (shards <= 0 && stored <= 0) return null;
   return { away: awaySeconds, paid, shards: Math.max(0, shards), stored: Math.max(0, stored) };
 }
+
+/**
+ * The profile's `lastSeen` after it is seen at `now`: never earlier than it
+ * was. A clock set back a day and then set right would otherwise move
+ * `lastSeen` a day into the past and pay that day again (plans/bugs-and-perf-2026-12.md B4).
+ * The cost: a clock set ahead and then corrected pays nothing until real
+ * time catches up.
+ */
+export function stampSeen(lastSeen: number, now: number): number {
+  return Math.max(lastSeen, now);
+}

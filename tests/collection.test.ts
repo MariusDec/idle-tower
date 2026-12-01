@@ -6,7 +6,7 @@ import {
 import { buildRunConfig } from '../src/meta/runConfig';
 import { buyNode, isBuyable, nodeStates } from '../src/meta/forge';
 import { claimAll, claimFeat, checkFeats, featMet } from '../src/meta/feats';
-import { farmRate, offlineEarnings, recordFarm } from '../src/meta/offline';
+import { farmRate, offlineEarnings, recordFarm, stampSeen } from '../src/meta/offline';
 import { bankRun } from '../src/meta/results';
 import { hubGoal } from '../src/meta/goals';
 import { createRun, step } from '../src/sim/run';
@@ -178,6 +178,26 @@ describe('offline (§6.3)', () => {
     const p = newProfile(0);
     recordFarm(p, 1000, 20);
     expect(p.farm).toEqual([]);
+  });
+
+  it('a clock set back and then right pays the gap once, not twice (B4)', () => {
+    const p = newProfile(0);
+    for (const s of [100, 300, 200, 50, 400, 250]) recordFarm(p, s, 60);
+    const day = 24 * 3600 * 1000;
+    const t0 = 1_700_000_000_000;
+    p.lastSeen = t0;
+    // What App#welcomeBack does on each open: pay the absence, then stamp.
+    const open = (now: number): number => {
+      const paid = offlineEarnings(p, (now - p.lastSeen) / 1000)?.shards ?? 0;
+      p.lastSeen = stampSeen(p.lastSeen, now);
+      return paid;
+    };
+    expect(open(t0 - day)).toBe(0); // the clock set back a day: nothing, and lastSeen holds
+    expect(p.lastSeen).toBe(t0);
+    expect(open(t0 + 60_000 * 2)).toBe(offlineEarnings(p, 120)!.shards); // set right: two real minutes, not a day
+    expect(open(t0 + 60_000 * 2 + day)).toBe(offlineEarnings(p, day / 1000)!.shards); // a normal absence still pays
+    expect(stampSeen(5, 9)).toBe(9);
+    expect(stampSeen(9, 5)).toBe(9);
   });
 });
 

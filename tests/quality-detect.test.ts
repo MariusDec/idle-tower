@@ -162,6 +162,27 @@ describe('the quality scaler', () => {
     // The slow window was dropped; fast frames after the warm-up hold.
     expect(run(s, 16.7, 10, 'high')).toBeNull();
   });
+
+  it('a display capped at 30 Hz drops once, finds the drop did not pay, and goes back for good (B1)', () => {
+    const s = new QualityScaler();
+    expect(run(s, 33.3, 1, 'high')).toBe('medium');
+    expect(run(s, 33.3, 1, 'medium')).toBe('high');
+    expect(run(s, 33.3, 1, 'high', 60)).toBeNull();
+  });
+
+  it('a GPU-bound device keeps a drop that paid (B1)', () => {
+    const s = new QualityScaler();
+    expect(run(s, 25, 2, 'high')).toBe('medium');
+    expect(run(s, 15, 1.5, 'medium', 20)).toBeNull();
+  });
+
+  it('forgets the learned pace once frames run well under it, and drops on real load again (B1)', () => {
+    const s = new QualityScaler();
+    run(s, 33.3, 1, 'high');
+    run(s, 33.3, 1, 'medium');
+    run(s, 16.7, 1, 'high', 6);
+    expect(run(s, 25, 12, 'high')).toBe('medium');
+  });
 });
 
 describe('qualityFor (Android caps)', () => {

@@ -132,6 +132,12 @@ const WINDOW_SECONDS = 2;
 const PROMOTE_WINDOWS = 3;
 /** Measured seconds before a tier that failed may be tried again; doubles per failure. */
 const RETRY_SECONDS = 30;
+/** A drop that leaves frames at least this share of what they were did not pay (B1). */
+const DROP_PAID = 0.9;
+/** Under this share of the frame spent drawing, a slow window is the display's pace, not the game's load. */
+const IDLE_DRAW_SHARE = 0.25;
+/** Frames this much quicker than the learned floor: the cap has lifted. */
+const FLOOR_LIFT = 0.75;
 
 /**
  * The dynamic quality scaler (see docs/performance.md). While the preference
@@ -140,6 +146,12 @@ const RETRY_SECONDS = 30;
  * draw-time headroom climb one. A tier that was dropped from may not be
  * retried for 30 measured seconds, then 60, 120…, so a device on the edge of
  * a tier settles below it instead of oscillating (each change rebakes sprites).
+ *
+ * A drop has to pay for itself (plans/bugs-and-perf-2026-12.md B1): when the
+ * first window after one is no faster and drawing was a small share of the
+ * frame, the slowness was the display's pace (a browser or OS capping rAF),
+ * not the tier's. The scaler goes back without counting a failure, and from
+ * then on judges windows against that pace, until frames run well under it.
  */
 export class QualityScaler {
   private warmup = WARMUP_FRAMES;
@@ -151,6 +163,14 @@ export class QualityScaler {
   private clock = 0;
   private readonly failures: Record<QualityTier, number> = { low: 0, medium: 0, high: 0 };
   private readonly retryAt: Record<QualityTier, number> = { low: 0, medium: 0, high: 0 };
+  /**
+   * The display's own pace, learned from a drop that did not pay (B1): a
+   * browser or OS capping rAF at 30 Hz reads as 33 ms frames on every
+   * tier. 0 until learned.
+   */
+  private floorMs = 0;
+  /** The last drop, until the window after it says whether it paid. */
+  private dropped: { from: QualityTier; to: QualityTier; frameMean: number } | null = null;
 
   /**
    * Feed one frame: its wall seconds and the ms spent drawing it. Returns
@@ -173,12 +193,25 @@ export class QualityScaler {
     this.frames = 0;
     this.time = 0;
     this.draw = 0;
+    if (this.floorMs > 0 && frameMean < this.floorMs * FLOOR_LIFT) this.floorMs = 0;
+    const drop = this.dropped;
+    this.dropped = null;
+    if (drop && drop.to === tier && frameMean >= drop.frameMean * DROP_PAID && drawMean < frameMean * IDLE_DRAW_SHARE) {
+      // The drop did not pay: the frames are the display's pace. Go back, and judge against that pace from now on.
+      this.floorMs = Math.max(this.floorMs, frameMean);
+      this.failures[drop.from]--;
+      this.retryAt[drop.from] = 0;
+      this.reset();
+      return drop.from;
+    }
+    const budget = Math.max(budgetMs, this.floorMs * 1.02);
     const i = TIERS.indexOf(tier);
-    if (frameMean > budgetMs) {
+    if (frameMean > budget) {
       this.steady = 0;
       if (i === 0) return null;
       this.failures[tier]++;
       this.retryAt[tier] = this.clock + RETRY_SECONDS * 2 ** (this.failures[tier] - 1);
+      this.dropped = { from: tier, to: TIERS[i - 1], frameMean };
       this.reset();
       return TIERS[i - 1];
     }

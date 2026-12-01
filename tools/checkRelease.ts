@@ -12,12 +12,18 @@
  * is not a TODO, yet a release carrying it would hand out the full game free.
  *
  *   npm run check:release
+ *   npm run check:release -- --synced   # also: no source map in the synced web assets
+ *
+ * `--synced` runs after a release `cap sync` (`BLUE_HOUR_RELEASE=1`): it walks
+ * the web assets copied into the Android project and refuses any `.map`
+ * file, and any script with an inline `sourceMappingURL=data:` (what `cap run`'s
+ * inlining leaves behind) (plans/bugs-and-perf-2026-12.md B3).
  *
  * Exits 0 when the build is ready to ship, 1 with a list otherwise.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import process from 'node:process';
 import { revenueCatKey } from '../src/billing/storeKey';
 
@@ -47,9 +53,30 @@ if (!read(manifest).includes('android.permission.INTERNET')) {
   problems.push(`${manifest}: no INTERNET permission, so the purchase can't reach Google Play`);
 }
 
+// Source maps (B3): a release sync must leave none in the Android project's web assets.
+const synced = process.argv.includes('--synced');
+if (synced) {
+  const assets = 'android/app/src/main/assets/public';
+  const dir = join(root, assets);
+  if (!existsSync(dir)) {
+    problems.push(`${assets}: missing — run the release sync first (BLUE_HOUR_RELEASE=1 npm run cap:sync)`);
+  } else {
+    for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile()) continue;
+      const path = join(entry.parentPath, entry.name);
+      const shown = relative(root, path);
+      if (entry.name.endsWith('.map')) {
+        problems.push(`${shown}: a source map in the release assets — sync with BLUE_HOUR_RELEASE=1`);
+      } else if (entry.name.endsWith('.js') && readFileSync(path, 'utf8').includes('sourceMappingURL=data:')) {
+        problems.push(`${shown}: an inline source map (a \`cap run\` sync?) — sync with BLUE_HOUR_RELEASE=1`);
+      }
+    }
+  }
+}
+
 if (problems.length) {
   console.error('✗ Not ready to release:');
   for (const p of problems) console.error(`  - ${p}`);
   process.exit(1);
 }
-console.log('✓ RevenueCat key is a store key, no Test Store flag, INTERNET declared');
+console.log(`✓ RevenueCat key is a store key, no Test Store flag, INTERNET declared${synced ? ', no source maps in the synced assets' : ''}`);
