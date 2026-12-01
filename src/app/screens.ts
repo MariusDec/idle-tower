@@ -91,3 +91,18 @@ export function calm(run: Pick<RunState, 'boss' | 'tower' | 'stats' | 'enemies' 
   }
   return true;
 }
+
+/**
+ * Quiet waves hurried (playtest-fun G2a): the setting on, the field `calm`,
+ * and nothing the speed must not touch: a dev speed, a slow beat, a pause, a
+ * draft, a rift shown or being chosen, a run over. A stopped arena is never
+ * hurrying, so the speed button never says ×6 over a still field.
+ */
+export function hurrying(
+  run: Pick<RunState, 'boss' | 'tower' | 'stats' | 'enemies' | 'wave' | 'draft' | 'rift' | 'outcome'>,
+  gate: { on: boolean; dev: boolean; beat: boolean; paused: boolean },
+): boolean {
+  if (!gate.on || gate.dev || gate.beat || gate.paused) return false;
+  if (run.draft || run.rift?.phase === 'shown' || run.rift?.phase === 'choosing' || run.outcome) return false;
+  return calm(run);
+}

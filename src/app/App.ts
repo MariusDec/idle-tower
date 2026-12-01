@@ -71,7 +71,7 @@ import { ScreenAwake } from '../platform/awake';
 import { Loop, SIM_DT } from './loop';
 import { Synth } from '../audio/synth';
 import { Cues } from '../audio/cues';
-import { assertTransition, calm, lastLightDue, runCardReady, runCardStale, storyReady, type Screen } from './screens';
+import { assertTransition, hurrying, lastLightDue, runCardReady, runCardStale, storyReady, type Screen } from './screens';
 import { bindZoom } from '../ui/zoom';
 import { bindClaim, type ClaimTarget } from '../ui/claim';
 import { RiftPanel } from '../ui/rift';
@@ -744,13 +744,14 @@ export class App {
   /**
    * Quiet waves hurried (playtest-fun G2a): HURRY while nothing threatens the
    * tower and the setting is on, else 1. Never over a slow beat, a rift's
-   * window, a draft or a dev speed, so each of those plays exactly as before.
+   * window, a draft or a dev speed, so each of those plays exactly as before;
+   * and never while the arena is stopped (paused, a rift being chosen), so
+   * the speed button doesn't say ×6 over a still field.
    * The bots never come through here, so pacing and offline pay don't move.
    */
   private hurry(run: RunState): number {
-    if (!this.profile.settings.hurry || this.devSpeed !== null || this.slowMo.left > 0) return 1;
-    if (run.draft || run.rift?.phase === 'shown' || run.outcome) return 1;
-    return calm(run) ? HURRY : 1;
+    const gate = { on: this.profile.settings.hurry, dev: this.devSpeed !== null, beat: this.slowMo.left > 0, paused: this.paused };
+    return hurrying(run, gate) ? HURRY : 1;
   }
 
   /**
@@ -760,7 +761,8 @@ export class App {
    * sees it. Never stacked on a boss's beat, a draft or a rift being chosen.
    */
   private lastLight(run: RunState): void {
-    if (this.lastLightTold || run.outcome) return;
+    // Paused, the beat would run out on the wall clock unseen: it waits for the arena.
+    if (this.lastLightTold || run.outcome || this.paused) return;
     if (!lastLightDue(run.tower.hp, run.stats.maxHp, false, BALANCE.ui.lastLight)) return;
     if (run.draft || run.rift?.phase === 'choosing' || this.slowMo.left > 0) return;
     this.lastLightTold = true;

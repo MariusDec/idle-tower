@@ -223,9 +223,11 @@ function overdriveStep(profile: Profile): ForgeGoal | null {
       seen.add(id);
       const node = FORGE_WEB.node(id);
       if (!node || levelOf(profile, id) > 0) continue;
-      if (FORGE_WEB.canAfford(profile, id)) {
-        const cost = FORGE_WEB.cost(node, levelOf(profile, id), profile);
-        return { node, cost, progress: 1 };
+      // A buyable node is the step on this route: buy it now, or the route waits for it.
+      // Walking past it would name a node off the way to ×2.
+      if (FORGE_WEB.isBuyable(profile, id)) {
+        if (FORGE_WEB.canAfford(profile, id)) return { node, cost: FORGE_WEB.cost(node, 0, profile), progress: 1 };
+        continue;
       }
       next.push(...node.links);
     }

@@ -21,7 +21,7 @@ import { paintArsenal, paintFires, paintRunes, paintStatus } from './painters/ar
 import { paintAegis, paintBoss, paintCourt, paintFacets, paintPlates, paintPools, paintRings, paintShots, paintWeakPoint } from './painters/bosses';
 import { mirrorFacets, phasesOf, weakPoint } from '../sim/systems/boss';
 import { SECRET_BY_ID } from '../content/secrets';
-import { runRegion, runWave, waveHp } from '../sim/systems/waves';
+import { bodyHp, runRegion } from '../sim/systems/waves';
 import { mountOf } from '../sim/systems/arms';
 import { WEAPON_BY_ID } from '../content/weapons';
 import { PLAIN_LOOK, paintRangeRing, paintTower, type Mount, type TowerLook } from './painters/tower';
@@ -250,12 +250,12 @@ export class Renderer {
     this.dirty = true;
   }
 
-  /** The settings' text size, applied to text painted on the canvas. */
   /** Which crit numbers to draw (playtest-fun G9f): all, big hits only, or none. */
   setDamageNumbers(mode: DamageNumberMode): void {
     this.damageNumbers = mode;
   }
 
+  /** The settings' text size, applied to text painted on the canvas. */
   setTextScale(scale: number): void {
     this.textScale = scale;
     this.dirty = true;
@@ -373,11 +373,13 @@ export class Renderer {
     this.attach(run);
     // Final Form's banner replaces the evolve's, never stacks on it (§5.2).
     const forming = run.events.some((e) => e.kind === 'finalForm');
+    // "Big hits" measures against a body of this wave as it spawns, heat and pacts in (G9f).
+    const body = this.damageNumbers === 'big' ? bodyHp(run) : 0;
     for (const ev of run.events) {
       switch (ev.kind) {
         case 'hit':
           this.effects.hitSparks(ev.x, ev.y, ev.crit ? FX.gold : FX.arcane, ev.crit);
-          if (ev.crit && critShown(this.damageNumbers, ev.amount, waveHp(runRegion(run), runWave(run)))) {
+          if (ev.crit && critShown(this.damageNumbers, ev.amount, body)) {
             this.effects.critNumber(ev.x, ev.y, ev.amount);
           }
           break;

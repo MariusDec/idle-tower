@@ -681,13 +681,13 @@ export class WebView<N extends WebNodeDef> {
     return line;
   }
 
+  /** The open card's hold-to-buy binding (G9e), released when the card redraws. */
+  private unbindBulk: (() => void) | null = null;
+
   /**
    * A long press on Upgrade (playtest-fun G9e): buys level after level, up to
    * BULK_BUY, while the wallet holds; then redraws once, and says how many.
    */
-  /** The open card's hold-to-buy binding (G9e), released when the card redraws. */
-  private unbindBulk: (() => void) | null = null;
-
   private buyMany(id: string): void {
     let n = 0;
     while (n < BULK_BUY && this.actions.buy(id)) n++;

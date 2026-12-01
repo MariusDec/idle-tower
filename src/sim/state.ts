@@ -732,11 +732,12 @@ export type HurtBy = 'contact' | 'shots' | 'slams' | 'pools' | 'blasts'
   | 'storm';
 
 /**
- * Who hurt the tower (playtest-fun G3): the body's type, the boss (its body
- * carries the region's first pool type, so it gets its own key), or the
- * region's rule (a storm). Attribution only: it never changes a hit.
+ * Who hurt the tower (playtest-fun G3): the body's type, or the boss (its
+ * body, shades and plates carry the region's base type, so it gets its own
+ * key: `tower.ts#hurtFrom`). Stormcrown's lightning is the Conductor's, the
+ * rod it strikes through. Attribution only: it never changes a hit.
  */
-export type HurtFrom = EnemyId | 'boss' | 'rule';
+export type HurtFrom = EnemyId | 'boss';
 
 /**
  * What happened this step, for presentation. Not part of the run's identity:

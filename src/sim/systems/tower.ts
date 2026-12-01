@@ -34,15 +34,25 @@ function bossRage(run: RunState, source: Enemy): number {
 }
 
 /**
+ * Who a body is, for the loss's lesson (playtest-fun G3): its type, or 'boss'
+ * for the boss and everything that is the boss in another body (the Hollow
+ * King's shades, Forgeheart's and the Astrolabe's plates), which are spawned
+ * with the region's base type and would otherwise be blamed on it.
+ */
+export function hurtFrom(e: Enemy): HurtFrom {
+  return e.boss || e.court || e.plate ? 'boss' : e.type;
+}
+
+/**
  * The one way the tower takes damage. `from` names who dealt it, for the
- * loss's lesson (playtest-fun G3): it defaults to the source's type (or
- * 'boss'), and is passed apart from `source` for hits with no source (a
- * blast, a shot, a storm), because a source changes the hit (Rampart caps
- * it, Warding Salt slows it). It only feeds `run.takenFrom`.
+ * loss's lesson (playtest-fun G3): it defaults to the source's (`hurtFrom`),
+ * and is passed apart from `source` for hits with no source (a blast, a
+ * shot, a storm), because a source changes the hit (Rampart caps it, Warding
+ * Salt slows it). It only feeds `run.takenFrom`.
  */
 export function hurtTower(
   run: RunState, raw: number, x: number, y: number, source: Enemy | null, by: HurtBy,
-  from: HurtFrom | null = source ? (source.boss ? 'boss' : source.type) : null,
+  from: HurtFrom | null = source ? hurtFrom(source) : null,
 ): number {
   const t = run.tower;
   if (run.time < t.invulnUntil) {

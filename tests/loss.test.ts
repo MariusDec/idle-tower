@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { regionByIndex } from '../src/content/regions';
+import { REGIONS, regionByIndex } from '../src/content/regions';
 import { BOSS_BY_ID } from '../src/content/bosses';
 import { newProfile, type Profile } from '../src/meta/profile';
 import { buildRunConfig } from '../src/meta/runConfig';
@@ -8,7 +8,8 @@ import { MemorySaveStore } from '../src/meta/save/stores';
 import { loadResume, saveRunSnapshot, snapshotRun } from '../src/meta/save/index';
 import { createRun } from '../src/sim/run';
 import { bossBody } from '../src/sim/systems/boss';
-import { hurtTower, tickShots } from '../src/sim/systems/tower';
+import { hurtFrom, hurtTower, tickShots } from '../src/sim/systems/tower';
+import { initWake, tickWake } from '../src/sim/systems/wake';
 import { startWave } from '../src/sim/systems/waves';
 import type { RunState } from '../src/sim/state';
 import { bossLineText, causeLine, sharePct } from '../src/ui/results';
@@ -51,6 +52,30 @@ describe('who hurt the tower (playtest-fun G3)', () => {
     expect(a.tower.hp).toBe(b.tower.hp);
   });
 
+  it('a boss in another body is the boss: the Hollow King’s shades and the plates', () => {
+    const run = aRun();
+    // Shades and plates are spawned with the region's base type and no `boss` id.
+    hurtTower(run, 10, 0, 0, body(run, { type: 'grunt', court: 99 }), 'contact');
+    hurtTower(run, 5, 0, 0, body(run, { type: 'grunt', plate: 99 }), 'contact');
+    expect(hurtFrom(body(run, { type: 'spitter', court: 99 }))).toBe('boss');
+    expect(hurtFrom(body(run, { type: 'spitter' }))).toBe('spitter');
+    expect(run.takenFrom.boss).toBeCloseTo(15);
+    expect(run.takenFrom.grunt).toBeUndefined();
+  });
+
+  it('the storm’s strike on the tower is the Conductor’s, the rod it comes through', () => {
+    const region = REGIONS.find((r) => r.rule?.effect.kind === 'storm')!;
+    const run = aRun();
+    // Stood in the storm's region directly: a fresh profile hasn't earned it.
+    run.regionId = region.index;
+    run.wake = initWake(region);
+    run.wake!.storm!.next = 0;
+    body(run, { type: 'conductor' });
+    tickWake(run, region, 1 / 60);
+    expect(run.takenBy.storm).toBeGreaterThan(0);
+    expect(run.takenFrom).toEqual({ conductor: run.takenBy.storm });
+  });
+
   it('a hostile shot carries who loosed it to the wall', () => {
     const run = aRun();
     run.shots.push({ x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, damage: 12, life: 1, from: 'spitter' });
@@ -80,19 +105,16 @@ describe('who hurt the tower (playtest-fun G3)', () => {
     expect(lossCause({ boss: 90, grunt: 10 }, ['scattershot'])).toEqual({ from: 'boss', share: 0.9, answers: [] });
   });
 
-  it('causeLine reads for an enemy, the boss and a rule', () => {
-    const base = { regionId: 4, boss: null } as Pick<RunSummary, 'cause' | 'regionId' | 'boss'>;
+  it('causeLine reads for an enemy and the boss', () => {
+    const base = { boss: null } as Pick<RunSummary, 'cause' | 'boss'>;
     expect(causeLine({ ...base, cause: { from: 'bomber', share: 0.84, answers: ['scattershot'] } }))
       .toBe('The Bomber did most of the harm (84%). Explodes when slain. Kill it far away, never at the wall. Scattershot answers it.');
     expect(causeLine({ ...base, cause: { from: 'bomber', share: 0.84, answers: ['scattershot', 'mortar'] } }))
       .toMatch(/Scattershot and Mortar answer it\.$/);
     expect(causeLine({ ...base, cause: { from: 'bomber', share: 0.5, answers: [] } })).toMatch(/wall\.$/);
     expect(causeLine({ ...base, cause: null })).toBeNull();
-    expect(causeLine({ regionId: 4, boss: { id: 'forgeheart', killedIn: null, first: false, hpLeft: 0.3, closest: false }, cause: { from: 'boss', share: 0.7, answers: [] } }))
+    expect(causeLine({ boss: { id: 'forgeheart', killedIn: null, first: false, hpLeft: 0.3, closest: false }, cause: { from: 'boss', share: 0.7, answers: [] } }))
       .toBe('Forgeheart did most of the harm (70%).');
-    const ruled = [9, 10, 11, 12, 13].find((i) => regionByIndex(i)?.rule)!;
-    expect(causeLine({ regionId: ruled, boss: null, cause: { from: 'rule', share: 0.6, answers: [] } }))
-      .toBe(`${regionByIndex(ruled).rule!.name} did most of the harm (60%).`);
   });
 
   it('a fallen region run banks its cause; a retreat banks none', () => {

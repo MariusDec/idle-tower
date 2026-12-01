@@ -235,7 +235,10 @@ Augur's Veil; the first band III, Starfall.
 **Comparing.** Copy result puts one line on the clipboard: the date, the
 region, the wave and kills, and an 18-character Crockford code (format,
 a 16-bit rules tag of the tables and `OMEN_SIM`, the day, wave, kills,
-resumes, practice, and a keyed 20-bit check). Pasting a friend's message
+resumes, practice, and a 20-bit check: the payload's CRC-20, masked by a
+key, so every one-character edit and every swap of two neighbours fails it;
+format 2, and format 1's codes, whose keyed hash only made that likely, no
+longer read). Pasting a friend's message
 finds the code anywhere in it, ignores the line's own numbers, compares,
 and offers to play their day (scored if it's still free, else practice).
 A code from another build says so. No network: the Omen's codes travel by

@@ -93,8 +93,8 @@ Full, kept in `localStorage`), so the free plan can be played with no store.
 - **Locked card** (`ui/hub/map.ts#sealed`): name, rule, the boss's
   silhouette, a lock with the store's price. Tapping it opens the paywall.
   Regions 5–6 stay in the fog.
-- **The moment** (`ui/results.ts#gateRow`): the run that first opens Ember
-  Rift on free turns its "Unlocked" line into *The light reaches Ember Rift*
+- **The moment** (`ui/results.ts#gateRow`): the run that first opens the
+  Hollow on free turns its "Unlocked" line into *The light reaches the Hollow* (`gateTitle`)
   with one button. It rides that run only; after it, the locked card is the
   only door.
 - **Paywall** (`ui/paywall.ts`, on `Modal`): three lines, the price from the

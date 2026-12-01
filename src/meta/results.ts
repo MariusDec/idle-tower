@@ -590,11 +590,11 @@ export function answersTo(enemy: EnemyId, owned: readonly WeaponId[]): WeaponId[
   return WEAPONS.filter((w) => owned.includes(w.id) && w.counters.includes(enemy)).map((w) => w.id);
 }
 
-/** `mainCause` with the owned weapons that answer it: none for the boss or a rule. */
+/** `mainCause` with the owned weapons that answer it: none for the boss. */
 export function lossCause(takenFrom: Partial<Record<HurtFrom, number>>, owned: readonly WeaponId[]): LossCause | null {
   const top = mainCause(takenFrom);
   if (!top) return null;
-  const answers = top.from === 'boss' || top.from === 'rule' ? [] : answersTo(top.from, owned);
+  const answers = top.from === 'boss' ? [] : answersTo(top.from, owned);
   return { ...top, answers };
 }
 

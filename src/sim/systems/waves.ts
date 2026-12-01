@@ -56,6 +56,15 @@ export function carried(run: RunState): number {
   return n;
 }
 
+/**
+ * HP of a weight-1 body of the wave being fought, as it spawns: the wave's,
+ * with heat and pacts in (`foeHp`). Read-only; the "Big hits" damage numbers
+ * measure against it (playtest-fun G9f).
+ */
+export function bodyHp(run: RunState): number {
+  return waveHp(runRegion(run), runWave(run)) * foeHp(run);
+}
+
 /** The region the run is fighting in now. */
 export function runRegion(run: RunState): RegionDef {
   return regionAt(run.regionId, runWave(run));

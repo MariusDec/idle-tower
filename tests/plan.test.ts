@@ -13,6 +13,7 @@ import {
 } from '../src/meta/plan';
 import { newProfile, type Profile } from '../src/meta/profile';
 import type { RunSummary } from '../src/meta/results';
+import { gateTitle } from '../src/ui/results';
 import { chooseTrial } from '../src/meta/trials';
 
 /** A profile with Regions 1–`upTo` cleared, some play in each, and the weapon nodes owned. */
@@ -69,6 +70,9 @@ describe('the plan (plans/monetization.md §2.1)', () => {
   it('names the sealed region only on free, and only once Forgeheart has fallen', () => {
     expect(sealedRegion(cleared(3), 'free')).toBeNull();
     expect(sealedRegion(cleared(4), 'free')?.name).toBe('The Hollow');
+    // Its moment on the results reads as a sentence, not "reaches The Hollow".
+    expect(gateTitle(sealedRegion(cleared(4), 'free')!.name)).toBe('The light reaches the Hollow');
+    expect(gateTitle('Ember Rift')).toBe('The light reaches Ember Rift');
     expect(sealedRegion(cleared(4), 'full')).toBeNull();
     // A refunded player deep in the game still sees one door: the Hollow.
     expect(sealedRegion(cleared(6), 'free')?.index).toBe(5);

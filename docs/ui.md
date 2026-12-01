@@ -154,7 +154,7 @@ dragged and saved when it is let go.
 | Section | Controls |
 |---|---|
 | Sound | sound on/off; master, effects and music sliders |
-| Display | quality (Auto / High / Medium / Low, with the tier in force under Auto); text size (100 / 115 / 130%); colours (Standard / Colourblind); damage numbers (On / Big hits / Off: crits over `BALANCE.ui.bigHit` of a body of the wave, playtest-fun G9f); frame rate (30 / 60 / Device, default 60: [performance.md](performance.md#frame-cap)); screen on in runs (On / Off, default On) |
+| Display | quality (Auto / High / Medium / Low, with the tier in force under Auto); text size (100 / 115 / 130%); colours (Standard / Colourblind); damage numbers (On / Big hits / Off: crits over `BALANCE.ui.bigHit` of a body of the wave, heat and pacts in (`waves.ts#bodyHp`), playtest-fun G9f); frame rate (30 / 60 / Device, default 60: [performance.md](performance.md#frame-cap)); screen on in runs (On / Off, default On) |
 | Gameplay | draft timer (Off / Short / Standard / Long); *Hurry quiet waves* (on by default: the arena doubles its speed while nothing threatens the tower, [app.md](app.md), playtest-fun G2a) |
 | Motion | screen shake on/off; motion (Device / Reduced / Full) |
 | Full game | the plan (Full game, or Free: Regions 1–4); Restore purchase; between runs on free, a button to the paywall; in dev and debug builds, a Plan (dev) switch (Store / Free / Full) ([monetization.md](monetization.md)) |

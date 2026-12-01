@@ -553,7 +553,12 @@ export function omenBests(profile: Profile): Partial<Record<number, number>> {
 /** Crockford base32: no I, L, O or U. */
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const CODE_KEY = 'omen/3f9a-11d7-share';
-const FORMAT = 1;
+/**
+ * 2: the check became a CRC (below). Format 1's keyed hash let about one
+ * code in 2 000 survive a one-character edit, whichever code it was; its
+ * codes no longer read.
+ */
+const FORMAT = 2;
 
 let TAG: number | null = null;
 
@@ -570,11 +575,26 @@ export function rulesTag(): number {
   return TAG;
 }
 
-/** A keyed 20-bit check over the payload's bits, as the save's seal is keyed (`meta/save/seal.ts`). */
+/** x²⁰ + x³ + 1, the check's generator: any degree-20 one with a constant term will do. */
+const CRC_POLY = 0x00009;
+/** The key's mask on the check, as the save's seal is keyed (`meta/save/seal.ts`): a code isn't forged by a CRC alone. */
+const CRC_MASK = hashString(CODE_KEY) & 0xfffff;
+
+/**
+ * A keyed 20-bit check over the payload's bits: their CRC-20, masked by the
+ * key. A CRC of degree 20 catches every error burst of 20 bits or fewer, so
+ * any one-character edit (5 bits) and any swap of two neighbours (10) fails,
+ * whatever the code (plans/late-game/11 §4.6). A keyed hash only made that
+ * likely: about one code in 2 000 had an edit that still read.
+ */
 function check(bits: string): number {
-  const h = hashString(`${CODE_KEY}|${bits}`);
-  const g = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0;
-  return (g ^ (g >>> 12)) & 0xfffff;
+  let r = 0;
+  for (let i = 0; i < bits.length; i++) {
+    const top = ((r >>> 19) & 1) ^ (bits.charCodeAt(i) === 49 ? 1 : 0);
+    r = (r << 1) & 0xfffff;
+    if (top) r ^= CRC_POLY;
+  }
+  return r ^ CRC_MASK;
 }
 
 function field(value: number, width: number): string {

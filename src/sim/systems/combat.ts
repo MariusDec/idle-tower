@@ -16,7 +16,7 @@ import { bossBody, dropPlate, onBossKilled, phasesOf, plateGuard, reflectShot, w
 import { mitigate } from './damage';
 import { gainXp, refreshStats } from './draft';
 import { riftShardMult } from './rifts';
-import { healTower, hurtTower } from './tower';
+import { healTower, hurtFrom, hurtTower } from './tower';
 import { regionRule, runRegion, spawnEnemy } from './waves';
 import { addUltCharge, ultGoing } from './ultimate';
 import { eliteReliquary } from './reliquaries';
@@ -2264,7 +2264,7 @@ function lastWord(run: RunState, e: Enemy, verb: EnemyVerb, frozen = false): voi
   switch (verb.kind) {
     case 'explode': {
       run.events.push({ kind: 'explode', x: e.x, y: e.y, radius: verb.radius });
-      if (Math.hypot(e.x, e.y) - run.stats.radius <= verb.radius) hurtTower(run, e.damage * verb.damage * soften, e.x, e.y, null, 'blasts', e.boss ? 'boss' : e.type);
+      if (Math.hypot(e.x, e.y) - run.stats.radius <= verb.radius) hurtTower(run, e.damage * verb.damage * soften, e.x, e.y, null, 'blasts', hurtFrom(e));
       // Rift Warden (N6): slain short of the wall, it leaves fire for its pack to walk through.
       else if (run.behaviours['set-rift']) {
         const S = BALANCE.sets;
@@ -2294,7 +2294,7 @@ function lastWord(run: RunState, e: Enemy, verb: EnemyVerb, frozen = false): voi
         const a = at + (i - (verb.count - 1) / 2) * 0.25;
         run.shots.push({
           x: e.x, y: e.y, px: e.x, py: e.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
-          damage: e.damage * verb.damage * soften, life: verb.reach / speed, from: e.boss ? 'boss' : e.type,
+          damage: e.damage * verb.damage * soften, life: verb.reach / speed, from: hurtFrom(e),
         });
       }
       return;
@@ -2408,7 +2408,7 @@ function eliteDeath(run: RunState, e: Enemy): void {
       const at = run.stats.radius + M.radius * 0.5;
       const x = (e.x / d) * at;
       const y = (e.y / d) * at;
-      run.pools.push({ x, y, radius: M.radius, dps: e.damage * M.dps, until: run.time + M.seconds, timer: 0.5, from: e.boss ? 'boss' : e.type });
+      run.pools.push({ x, y, radius: M.radius, dps: e.damage * M.dps, until: run.time + M.seconds, timer: 0.5, from: hurtFrom(e) });
       run.events.push({ kind: 'pool', x, y, radius: M.radius });
     }
   }

@@ -5,6 +5,7 @@ import { QUARRY, contractText, plural } from '../src/content/contracts';
 import { FORGE } from '../src/content/forge';
 import { MAX_TEXT_WORDS } from '../src/content/lint';
 import { REGIONS, WAKE_REGIONS } from '../src/content/regions';
+import { FREE_REGIONS } from '../src/meta/plan';
 import type { ContractMod, ContractSpec, ContractTarget, WeaponId } from '../src/content/types';
 import {
   SLOTS, placeOf, boardOpen, comfortable, contractLead, contractMet, contractTier, ensureBoard, ownedWeapons, pin, reroll, score, slotBand, takeContract, takenContract, tierOf, trivial, valid,
@@ -576,12 +577,16 @@ describe('the Wake on the board (plans/late-game/12 §8.11)', () => {
     }
   });
 
-  it('the free plan draws no Wake region', () => {
+  it('the free plan draws no region past the gate: Regions 5–6 and the Wake', () => {
+    // The board opens at Forgeheart's fall, the free plan's last boss (D5 (b)), so a free player sees it.
     const p = midWake();
     ensureBoard(p, 'free');
     const wake = new Set(WAKE_REGIONS.map((r) => r.index));
     for (let i = 0; i < 300; i++) {
-      for (const c of p.contracts.board) expect('region' in c.target && wake.has(c.target.region), contractText(c)).toBe(false);
+      for (const c of p.contracts.board) {
+        expect('region' in c.target && wake.has(c.target.region), contractText(c)).toBe(false);
+        if ('region' in c.target) expect(c.target.region, contractText(c)).toBeLessThanOrEqual(FREE_REGIONS);
+      }
       for (const s of SLOTS) reroll(p, p.contracts.board.find((c) => c.slot === s)!.id, 'free');
     }
   });

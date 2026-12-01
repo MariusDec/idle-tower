@@ -23,6 +23,29 @@ Departures from the text, found while building:
   the Bog Mother; the table and the owner's options are in
   `docs/balancing.md` ("Alchemy at the Gatekeeper, measured and not taken").
 
+**Reviewed (2026-12-01), and fixed:**
+
+- G3: the Hollow King's shades and the bosses' plates carry the region's
+  base type, so their harm was blamed on it ("the Grunt did most of the
+  harm"); `tower.ts#hurtFrom` makes them the boss. Stormcrown's strike
+  only finds the tower through a Conductor, so it is the Conductor's
+  (its line says to kill it), not the rule's; `'rule'` left `HurtFrom`.
+- G2a: the speed button showed ×6 while paused or while a rift was being
+  chosen. The rule is now `screens.ts#hurrying`, pure and tested.
+- G1b: a dip under 25% just before a pause spent the beat on the paused
+  wall clock; it now waits for the arena.
+- G9f: "Big hits" measured against the wave's base HP, without heat or
+  pacts, so in Act 2 (where the clutter is) nearly every crit still
+  showed; it now uses `waves.ts#bodyHp`.
+- G8: the search for Overdrive's step walked past a buyable but
+  unaffordable step; harmless on today's web, now it stops there.
+- D5: the gate's results row read "The light reaches The Hollow"
+  (`gateTitle`); `docs/monetization.md` still named Ember Rift there.
+- Not this plan's, found while testing: the Omen code's keyed-hash check
+  let about one rules tag in 2 000 through a one-character edit (the
+  "flaky" `tests/omen.test.ts`: G5a's cost trials changed the tag). The
+  check is now a keyed CRC-20, format 2 (`docs/act2.md`).
+
 **Not built, waiting on the owner:** G5a (D3: see above), D4 (Region 4's Bombers: blasts are
 78% of the damage, over the 60% line; the plan asks for a person to
 re-play the wall with G3/G4 first), G2b and G5b (each its own plan), G5c.

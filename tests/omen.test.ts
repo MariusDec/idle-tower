@@ -11,7 +11,7 @@ import { ACT1_REGIONS, REGIONS, WAKE_REGIONS } from '../src/content/regions';
 import { STARS } from '../src/content/stars';
 import { SIM_DT } from '../src/app/loop';
 import {
-  bankOmen, beginOmen, decodeResult, encodeResult, findResult, omenBand, omenConfig, omenDay, omenLabel, omenSeed, omenTrims,
+  bankOmen, beginOmen, CODE_EPOCH, decodeResult, encodeResult, findResult, omenBand, omenConfig, omenDay, omenLabel, omenSeed, omenTrims,
   omenRegion, openOmen, poolAnswers, replayOmen, resultLine, rollOmen, scoredFree, settlePending,
 } from '../src/meta/omen';
 import { bankRun } from '../src/meta/results';
@@ -316,14 +316,36 @@ describe('the share code (§4.6)', () => {
     expect(decodeResult(code.toLowerCase())).toEqual({ ...r, sameRules: true });
   });
 
+  // A CRC, not a hash (format 2): the edit always fails, whatever the code. Format 1's keyed
+  // hash let about one rules tag in 2 000 through, so this test once failed on a content change.
+  const SAMPLES = [
+    { day: N, wave: 31, kills: 1204, resumes: 0, practice: false },
+    { day: N + 1, wave: 7, kills: 0, resumes: 7, practice: true },
+    { day: N + 400, wave: 1023, kills: 1048575, resumes: 3, practice: false },
+    { day: CODE_EPOCH, wave: 1, kills: 99, resumes: 1, practice: true },
+  ];
   it('fails the check on any one-character edit', () => {
-    const code = encodeResult({ day: N, wave: 31, kills: 1204, resumes: 0, practice: false });
     const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-    for (let i = 0; i < code.length; i++) {
-      if (code[i] === '-') continue;
-      for (const ch of B32) {
-        if (ch === code[i]) continue;
-        expect(decodeResult(code.slice(0, i) + ch + code.slice(i + 1)), `${i}:${ch}`).toBeNull();
+    for (const r of SAMPLES) {
+      const code = encodeResult(r);
+      expect(decodeResult(code)).toEqual({ ...r, sameRules: true });
+      for (let i = 0; i < code.length; i++) {
+        if (code[i] === '-') continue;
+        for (const ch of B32) {
+          if (ch === code[i]) continue;
+          expect(decodeResult(code.slice(0, i) + ch + code.slice(i + 1)), `${code} ${i}:${ch}`).toBeNull();
+        }
+      }
+    }
+  });
+
+  it('fails the check when two neighbours swap', () => {
+    for (const r of SAMPLES) {
+      const clean = encodeResult(r).replace(/-/g, '');
+      for (let i = 0; i + 1 < clean.length; i++) {
+        if (clean[i] === clean[i + 1]) continue;
+        const swapped = clean.slice(0, i) + clean[i + 1] + clean[i] + clean.slice(i + 2);
+        expect(decodeResult(swapped), `${clean} ${i}`).toBeNull();
       }
     }
   });

@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BALANCE } from '../src/content/balance';
-import { calm, lastLightDue } from '../src/app/screens';
+import { calm, hurrying, lastLightDue } from '../src/app/screens';
 import { affordableForgeLevels, buyNode, nextGoal, OVERDRIVE } from '../src/meta/forge';
 import { newProfile, PROFILE_VERSION } from '../src/meta/profile';
 import { buildRunConfig } from '../src/meta/runConfig';
 import { migrate } from '../src/meta/save/migrate';
 import { MIGRATIONS } from '../src/meta/save/migrate';
 import { createRun } from '../src/sim/run';
-import { carried } from '../src/sim/systems/waves';
+import { bodyHp, carried, foeHp, runRegion, runWave, waveHp } from '../src/sim/systems/waves';
 import type { RunState } from '../src/sim/state';
 import { critShown } from '../src/render/effects';
 import { overrunCount } from '../src/ui/hud';
@@ -85,6 +85,23 @@ describe('quiet waves (playtest-fun G2a)', () => {
     expect(calm(near)).toBe(false);
   });
 
+  it('hurries only a calm, moving arena with the setting on', () => {
+    const open = { on: true, dev: false, beat: false, paused: false };
+    const run = aRun();
+    expect(hurrying(run, open)).toBe(true);
+    expect(hurrying(run, { ...open, on: false })).toBe(false);
+    expect(hurrying(run, { ...open, dev: true })).toBe(false);
+    expect(hurrying(run, { ...open, beat: true })).toBe(false);
+    // Paused, the speed button must not say ×6 over a still field.
+    expect(hurrying(run, { ...open, paused: true })).toBe(false);
+    for (const phase of ['shown', 'choosing'] as const) {
+      expect(hurrying({ ...run, rift: { phase } as RunState['rift'] }, open)).toBe(false);
+    }
+    expect(hurrying({ ...run, rift: { phase: 'pending' } as RunState['rift'] }, open)).toBe(true);
+    expect(hurrying({ ...run, draft: {} as RunState['draft'] }, open)).toBe(false);
+    expect(hurrying({ ...run, outcome: {} as RunState['outcome'] }, open)).toBe(false);
+  });
+
   it('a v28 profile migrates with quiet waves hurried and every crit drawn, keeping its settings', () => {
     expect(PROFILE_VERSION).toBe(29);
     const out = migrate({ version: 28, createdAt: 1, settings: { speed: 2, shake: false } }, MIGRATIONS, 29);
@@ -148,5 +165,14 @@ describe('paper cuts (playtest-fun G9)', () => {
     expect(critShown('off', 1e9, 1000)).toBe(false);
     expect(critShown('big', 1000 * BALANCE.ui.bigHit + 1, 1000)).toBe(true);
     expect(critShown('big', 1000 * BALANCE.ui.bigHit, 1000)).toBe(false);
+  });
+
+  it('a big hit is measured against the wave’s body with heat in, so Act 2 thins out too', () => {
+    const run = createRun(buildRunConfig(newProfile(5)), 3);
+    const plain = bodyHp(run);
+    expect(plain).toBeCloseTo(waveHp(runRegion(run), runWave(run)));
+    const heated = { ...run, pacts: { vigour: 4 } } as RunState;
+    expect(bodyHp(heated)).toBeCloseTo(plain * foeHp(heated));
+    expect(foeHp(heated)).toBeGreaterThan(2);
   });
 });

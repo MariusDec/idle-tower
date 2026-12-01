@@ -131,6 +131,15 @@ export function plateauLine(s: Pick<RunSummary, 'wave' | 'plateau'>): string | n
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 
+/**
+ * The free plan's moment (plans/monetization.md §3.2): "The light reaches the
+ * Hollow". A region named "The …" drops its capital mid-sentence, now the
+ * gate opens on one (playtest-fun D5 (b)).
+ */
+export function gateTitle(region: string): string {
+  return `The light reaches ${region.replace(/^The /, 'the ')}`;
+}
+
 /** Milliseconds the results take no input after they open (playtest-fun G9c): a tap aimed at the run lands nowhere. */
 export const RESULTS_GUARD_MS = 450;
 
@@ -150,17 +159,13 @@ function andList(names: readonly string[]): string {
  * the harm, the enemy's own line on how to beat it, and the owned weapons
  * that answer it. Null when no one body did most of it, or the run didn't fall.
  */
-export function causeLine(s: Pick<RunSummary, 'cause' | 'regionId' | 'boss'>): string | null {
+export function causeLine(s: Pick<RunSummary, 'cause' | 'boss'>): string | null {
   const c = s.cause;
   if (!c) return null;
   const pct = `${Math.round(c.share * 100)}%`;
   if (c.from === 'boss') {
     const name = s.boss ? BOSS_BY_ID[s.boss.id]?.name : undefined;
     return name ? `${name} did most of the harm (${pct}).` : null;
-  }
-  if (c.from === 'rule') {
-    const rule = regionByIndex(s.regionId)?.rule;
-    return rule ? `${rule.name} did most of the harm (${pct}).` : null;
   }
   const def = ENEMY_BY_ID[c.from];
   if (!def) return null;
@@ -583,7 +588,7 @@ export class ResultsScreen {
    * card is the only door.
    */
   private gateRow(region: string): HTMLLIElement {
-    const row = gain('star-gate', `The light reaches ${region}`, '', 'unlock', 'The rest of the tower is one purchase away.');
+    const row = gain('star-gate', gateTitle(region), '', 'unlock', 'The rest of the tower is one purchase away.');
     row.classList.add('results-gate');
     const open = document.createElement('button');
     open.type = 'button';

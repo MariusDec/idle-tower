@@ -141,13 +141,13 @@ function tickStorm(run: RunState, region: RegionDef, st: NonNullable<WakeState['
   strike(run, region, storm.rule, tempest?.forks ?? 1);
 }
 
-/** True while a Conductor stands (§4.5): alive and in the open, not under or phased out. */
-function conducting(run: RunState): boolean {
+/** The first Conductor standing (§4.5): alive and in the open, not under or phased out; null when none. */
+function conductor(run: RunState): Enemy | null {
   for (const e of run.enemies) {
     if (!e.alive || e.boss || e.court || e.hiddenUntil > run.time || e.under || e.riding > 0) continue;
-    if (ENEMY_BY_ID[e.type]?.verb.kind === 'conduct') return true;
+    if (ENEMY_BY_ID[e.type]?.verb.kind === 'conduct') return e;
   }
-  return false;
+  return null;
 }
 
 /**
@@ -172,8 +172,10 @@ export function stormTargets(run: RunState, n: number): Enemy[] {
  * for `damage` of its Max HP.
  */
 function strike(run: RunState, region: RegionDef, rule: Extract<RegionRule, { kind: 'storm' }>, forks: number): void {
-  if (conducting(run)) {
-    hurtTower(run, rule.wall * waveDamage(region, run.wave), 0, 0, null, 'storm', 'rule');
+  const rod = conductor(run);
+  if (rod) {
+    // The lesson names the rod, not the sky (playtest-fun G3): the strike only finds the tower through it.
+    hurtTower(run, rule.wall * waveDamage(region, run.wave), 0, 0, null, 'storm', rod.type);
     run.events.push({ kind: 'strike', x: 0, y: 0, tower: true });
     return;
   }
