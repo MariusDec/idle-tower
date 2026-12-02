@@ -9,7 +9,7 @@ four-weapon build, at 3× speed. Code: `render/quality.ts`,
 
 | Budget | How |
 |---|---|
-| about 300 live enemies | `BALANCE.maxEnemies`: wave placement, spawner verbs and Floes wait while the field is full; a Chorus's siblings, a boss's summons, Echoes' shades and a Splitter's burst do not, so a full field can briefly run over |
+| about 300 live enemies | `BALANCE.maxEnemies`: wave placement, spawner verbs and Floes wait while the field is full; a Chorus's siblings, a boss's summons, plates and court, Echoes' shades and a Splitter's burst do not, so a full field can briefly run over |
 | capped weapon counts | `BALANCE.caps` (bolts 6, blades 8, drones 8, crescents 6, runes 8, tethers 6, slugs 4); past a cap, count becomes damage |
 | pooled effects | `effects.ts`: capped arrays, swap-remove, round-robin overwrite at the cap |
 | crowd separation | a spatial grid rebuilt each step (`core/spatialGrid.ts`) |

@@ -198,6 +198,9 @@ describe('offline (§6.3)', () => {
     expect(open(t0 + 60_000 * 2 + day)).toBe(offlineEarnings(p, day / 1000)!.shards); // a normal absence still pays
     expect(stampSeen(5, 9)).toBe(9);
     expect(stampSeen(9, 5)).toBe(9);
+    // A broken stamp heals, as it did before B4, rather than sticking.
+    expect(stampSeen(Number.NaN, 5)).toBe(5);
+    expect(stampSeen(undefined as unknown as number, 5)).toBe(5);
   });
 });
 

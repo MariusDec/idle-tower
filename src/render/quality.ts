@@ -198,7 +198,9 @@ export class QualityScaler {
     this.dropped = null;
     if (drop && drop.to === tier && frameMean >= drop.frameMean * DROP_PAID && drawMean < frameMean * IDLE_DRAW_SHARE) {
       // The drop did not pay: the frames are the display's pace. Go back, and judge against that pace from now on.
-      this.floorMs = Math.max(this.floorMs, frameMean);
+      // The pace is the slower of the two windows: a capped display that hitches now and then would
+      // otherwise read its next hitchy window as over the floor, drop again and come back, every time (B1).
+      this.floorMs = Math.max(this.floorMs, frameMean, drop.frameMean);
       this.failures[drop.from]--;
       this.retryAt[drop.from] = 0;
       this.reset();

@@ -14,6 +14,8 @@ import { weaponParams } from '../src/content/weapons';
 import type { RunState, WaveState } from '../src/sim/state';
 import { body } from './helpers/body';
 import { initWake } from '../src/sim/systems/wake';
+import { botInput } from '../tools/bot';
+import { veteran } from '../tools/inspect';
 
 const config = () => buildRunConfig(newProfile(0));
 
@@ -62,6 +64,30 @@ describe('determinism', () => {
     const b = createRun(config(), 77);
     for (let i = 0; i < Math.round(40 / SIM_DT) && !b.outcome; i++) step(b, SIM_DT);
     expect(stateHash(a)).toBe(stateHash(b));
+  });
+});
+
+describe("the field's order (plans/bugs-and-perf-2026-12.md L1)", () => {
+  // `enemyById` is a binary search: it returns what the old linear scan did
+  // only while `run.enemies` stays in ascending id order, through every spawn
+  // path (waves, a Chorus, spawner verbs, splits, shades, a boss's summons,
+  // plates and court) and every sweep. A whole late run to its boss, each step.
+  it.each([
+    ['the Drowned Mire', 2],
+    ['the Ember Rift (Forgeheart’s plates)', 4],
+    ['the Hollow (the Hollow King’s court)', 5],
+  ] as const)('stays in ascending id order in %s', (_, regionId) => {
+    const run = createRun({ ...buildRunConfig(veteran('all')), regionId }, 7);
+    let boss = false;
+    let unordered = 0;
+    for (let i = 0; i < Math.round(900 / SIM_DT) && !run.outcome; i++) {
+      step(run, SIM_DT, botInput(run, 'active'));
+      run.events.length = 0;
+      if (run.boss) boss = true;
+      for (let k = 1; k < run.enemies.length; k++) if (run.enemies[k].id <= run.enemies[k - 1].id) unordered++;
+    }
+    expect(boss).toBe(true);
+    expect(unordered).toBe(0);
   });
 });
 

@@ -87,8 +87,9 @@ export function offlineEarnings(profile: Profile, awaySeconds: number): OfflineE
  * was. A clock set back a day and then set right would otherwise move
  * `lastSeen` a day into the past and pay that day again (plans/bugs-and-perf-2026-12.md B4).
  * The cost: a clock set ahead and then corrected pays nothing until real
- * time catches up.
+ * time catches up. A `lastSeen` that is not a number at all is replaced, as
+ * the plain stamp always did: `Math.max` would keep a NaN for good.
  */
 export function stampSeen(lastSeen: number, now: number): number {
-  return Math.max(lastSeen, now);
+  return Number.isFinite(lastSeen) ? Math.max(lastSeen, now) : now;
 }

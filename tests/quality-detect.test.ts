@@ -170,6 +170,15 @@ describe('the quality scaler', () => {
     expect(run(s, 33.3, 1, 'high', 60)).toBeNull();
   });
 
+  it('learns the slower window as the pace, so a capped display that hitches does not flip back and forth (B1)', () => {
+    const s = new QualityScaler();
+    // A hitchy window drops it; the next, at the cap's own pace, finds the drop did not pay.
+    expect(run(s, 35, 1, 'high')).toBe('medium');
+    expect(run(s, 33.3, 1, 'medium')).toBe('high');
+    // As hitchy again: the pace learned is 35, not 33.3, so it holds.
+    expect(run(s, 35, 1, 'high', 60)).toBeNull();
+  });
+
   it('a GPU-bound device keeps a drop that paid (B1)', () => {
     const s = new QualityScaler();
     expect(run(s, 25, 2, 'high')).toBe('medium');
