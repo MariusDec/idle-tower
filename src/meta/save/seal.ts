@@ -22,25 +22,39 @@ const KEY = 'tower/7c1e9a4f-seal-2f86d0b3';
 
 export class SealError extends Error {}
 
+/** True on every platform the game ships to; `scramble`'s word path assumes it, and falls back otherwise. */
+const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+
 /** Two 32-bit FNV-1a-style lanes over the key and `bytes`, mixed at the end. */
 function tag(bytes: Uint8Array): Uint8Array {
   let a = 0x811c9dc5;
   let b = 0x9e3779b9;
-  const feed = (x: number): void => {
+  // The lane update is written out three times rather than called: a
+  // closure call per byte cost ten times the loop (plans/bugs-and-perf-2026-12.md P1).
+  for (let i = 0; i < KEY.length; i++) {
+    const x = KEY.charCodeAt(i);
     a = Math.imul(a ^ x, 0x01000193);
     b = Math.imul(b ^ x, 0x5bd1e995);
     b ^= b >>> 15;
-  };
-  for (let i = 0; i < KEY.length; i++) feed(KEY.charCodeAt(i));
-  for (let i = 0; i < bytes.length; i++) feed(bytes[i]);
-  feed(bytes.length & 0xff);
-  feed((bytes.length >>> 8) & 0xff);
-  feed((bytes.length >>> 16) & 0xff);
+  }
+  for (let i = 0; i < bytes.length; i++) {
+    const x = bytes[i];
+    a = Math.imul(a ^ x, 0x01000193);
+    b = Math.imul(b ^ x, 0x5bd1e995);
+    b ^= b >>> 15;
+  }
+  const n = bytes.length;
+  for (const x of [n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff]) {
+    a = Math.imul(a ^ x, 0x01000193);
+    b = Math.imul(b ^ x, 0x5bd1e995);
+    b ^= b >>> 15;
+  }
   a ^= a >>> 16; a = Math.imul(a, 0x85ebca6b); a ^= a >>> 13; a = Math.imul(a, 0xc2b2ae35); a ^= a >>> 16;
   b ^= Math.imul(a, 0x27d4eb2f); b ^= b >>> 13; b = Math.imul(b, 0x165667b1); b ^= b >>> 16;
   const out = new Uint8Array(8);
-  new DataView(out.buffer).setUint32(0, a >>> 0);
-  new DataView(out.buffer).setUint32(4, b >>> 0);
+  const v = new DataView(out.buffer);
+  v.setUint32(0, a >>> 0);
+  v.setUint32(4, b >>> 0);
   return out;
 }
 
@@ -53,8 +67,22 @@ function scramble(bytes: Uint8Array, t: Uint8Array): void {
   let w = 0xa54ff53a;
   for (let i = 0; i < KEY.length; i++) w = Math.imul(w ^ KEY.charCodeAt(i), 0x01000193);
   if ((x | y | z | w) === 0) x = 1;
+  const n = bytes.length;
+  let i = 0;
+  // Whole words where the bytes sit on a 4-byte boundary: word k's
+  // little-endian bytes are exactly the byte loop's `word >>> (j * 8)`.
+  if (LITTLE_ENDIAN && (bytes.byteOffset & 3) === 0) {
+    const words = new Uint32Array(bytes.buffer, bytes.byteOffset, n >>> 2);
+    for (let k = 0; k < words.length; k++) {
+      const s = x ^ (x << 11);
+      x = y; y = z; z = w;
+      w = (w ^ (w >>> 19) ^ s ^ (s >>> 8)) >>> 0;
+      words[k] ^= w;
+    }
+    i = words.length * 4;
+  }
   let word = 0;
-  for (let i = 0; i < bytes.length; i++) {
+  for (; i < n; i++) {
     if ((i & 3) === 0) {
       const s = x ^ (x << 11);
       x = y; y = z; z = w;
@@ -65,12 +93,15 @@ function scramble(bytes: Uint8Array, t: Uint8Array): void {
   }
 }
 
+/** 8 KiB per `fromCharCode`: spreading 32 KiB of arguments was half of `seal`'s time. */
+const BASE64_CHUNK = 0x2000;
+
 function toBase64(bytes: Uint8Array): string {
-  let bin = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += BASE64_CHUNK) {
+    parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + BASE64_CHUNK) as unknown as number[]));
   }
-  return btoa(bin);
+  return btoa(parts.join(''));
 }
 
 function fromBase64(text: string): Uint8Array {

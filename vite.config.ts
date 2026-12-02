@@ -23,6 +23,9 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: 'es2020',
     outDir: 'dist',
-    sourcemap: true,
+    // A release ships no maps: the game has no crash reporting to read them,
+    // and they are the whole source, comments and plans included. Debug and
+    // dev builds keep them (plans/bugs-and-perf-2026-12.md B3).
+    sourcemap: process.env.BLUE_HOUR_RELEASE !== '1',
   },
 }));

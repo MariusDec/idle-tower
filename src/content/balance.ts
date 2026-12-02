@@ -195,7 +195,13 @@ export const BALANCE = {
   evolutions: {
     evolveAt: 5,
     passiveAt: 5,
-    'seeker-swarm': { damage: 1.25, seekers: 2, seekerDamage: 0.6 },
+    /**
+     * `strayLife`: seconds a seeker launched with no fresh target flies (not
+     * `projectiles.homingLife`). Against a lone boss it can never strike, so
+     * it only costs frames and snapshot bytes; most late catches come within
+     * 1 s anyway (plans/bugs-and-perf-2026-12.md P3).
+     */
+    'seeker-swarm': { damage: 1.25, seekers: 2, seekerDamage: 0.6, strayLife: 1 },
     /** Burn: damage per second as a share of the pellet's hit, for `burnSeconds`; spreads `spread` far on death. */
     dragonbreath: { damage: 1.25, burn: 0.6, burnSeconds: 3, spread: 90 },
     /** Storms orbit at `orbit` × range, each casting a chain from where it is. */

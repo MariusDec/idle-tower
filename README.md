@@ -32,7 +32,10 @@ npm run android:open     # open in Android Studio
 
 Always go through these scripts rather than `gradlew` directly — each one runs
 `npm run cap:sync` first, which rebuilds `dist/` and copies it into the native
-project.
+project. A release (`android:release`, `android:bundle`) builds without source maps
+(`BLUE_HOUR_RELEASE=1`) and `check:release -- --synced` refuses any map left in
+the synced assets. For on-device timing use `android:apk`, not `android:dev`:
+`cap run` inlines the source maps, about six times the JS to parse at boot.
 
 The game plays fully offline. The `INTERNET` permission is there for the one
 purchase only (Google Play Billing through RevenueCat; docs/monetization.md).

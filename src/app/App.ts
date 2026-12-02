@@ -22,7 +22,7 @@ import type { PurchaseResult } from '../billing';
 import { cursedCard } from '../ui/cursed';
 import { curseLine } from '../content/cursed';
 import { claimAll, claimFeat } from '../meta/feats';
-import { farmRate, offlineEarnings, offlineTier, paidTier, storedRates } from '../meta/offline';
+import { farmRate, offlineEarnings, offlineTier, paidTier, stampSeen, storedRates } from '../meta/offline';
 import { emptyTally, storedWant, tallyWave, waveEngaged, type BurnTally } from '../meta/storedLight';
 import { setPactRank } from '../meta/pacts';
 import { chooseTrial, toggleTrim, trialPrize, wornTrims } from '../meta/trials';
@@ -71,7 +71,7 @@ import { ScreenAwake } from '../platform/awake';
 import { Loop, SIM_DT } from './loop';
 import { Synth } from '../audio/synth';
 import { Cues } from '../audio/cues';
-import { assertTransition, hurrying, lastLightDue, runCardReady, runCardStale, storyReady, type Screen } from './screens';
+import { assertTransition, canTransition, hurrying, lastLightDue, runCardReady, runCardStale, storyReady, type Screen } from './screens';
 import { bindZoom } from '../ui/zoom';
 import { bindClaim, type ClaimTarget } from '../ui/claim';
 import { RiftPanel } from '../ui/rift';
@@ -449,7 +449,8 @@ export class App {
    */
   private welcomeBack(now: number): void {
     const away = (now - this.profile.lastSeen) / 1000;
-    this.profile.lastSeen = now;
+    // Never back: a clock set back then right would pay the gap twice (B4).
+    this.profile.lastSeen = stampSeen(this.profile.lastSeen, now);
     const earned = offlineEarnings(this.profile, away);
     if (!earned) return;
     const before = new Set(FORGE.filter((n) => canAfford(this.profile, n.id)).map((n) => n.id));
@@ -677,6 +678,8 @@ export class App {
 
   /** Start a fresh run, or carry on with `resumed` from its snapshot; `authored` is a Daily Omen's config and seed. */
   private startRun(resumed?: RunState, burn?: SnapshotBurn | null, authored?: { config: RunConfig; seed: number }): void {
+    // A start from anywhere but the hub or the results (two taps in one frame) is dropped, not half-made (B2).
+    if (!canTransition(this.screen, 'run')) return;
     // A fresh seed per run; the sim is deterministic *given* it.
     const seed = (Math.random() * 2 ** 32) >>> 0;
     this.run = resumed
@@ -1576,7 +1579,7 @@ export class App {
   private save(): Promise<void> {
     this.sinceSave = 0;
     const profile = this.profile;
-    profile.lastSeen = Date.now();
+    profile.lastSeen = stampSeen(profile.lastSeen, Date.now());
     this.write(() => saveProfile(profile));
     return this.writes;
   }

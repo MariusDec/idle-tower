@@ -247,6 +247,30 @@ describe('evolutions (§4.4)', () => {
     expect(run.projectiles.some((p) => p.seeker)).toBe(true);
   });
 
+  it('Seeker Swarm: a seeker with no fresh target flies strayLife, not the full homing life (P3)', () => {
+    const S = BALANCE.evolutions['seeker-swarm'];
+    expect(S.strayLife).toBeLessThan(BALANCE.projectiles.homingLife);
+    const longest = (fresh: boolean): number => {
+      const run = armory();
+      only(run, 'arcane-bolt', 5, true);
+      run.stats = { ...run.stats, critChance: 1 };
+      body(run, { x: 150, y: 0, ...tough });
+      if (fresh) body(run, { x: 160, y: 120, ...tough });
+      let most = 0;
+      for (let k = 0; k < 24; k++) {
+        fight(run, SIM_DT);
+        for (const p of run.projectiles) if (p.seeker) most = Math.max(most, p.life);
+      }
+      return most;
+    };
+    // A lone body: every seeker is a stray, and none outlives strayLife.
+    const stray = longest(false);
+    expect(stray).toBeGreaterThan(0);
+    expect(stray).toBeLessThanOrEqual(S.strayLife);
+    // A second body to hunt: seekers with a mark keep the full homing life.
+    expect(longest(true)).toBeGreaterThan(S.strayLife);
+  });
+
   it('Dragonbreath: pellets set bodies alight, and the fire leaps on death', () => {
     const run = armory();
     only(run, 'scattershot', 5, true);

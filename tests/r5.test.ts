@@ -77,11 +77,24 @@ describe('R5 §2: the quality scaler under a cap', () => {
     for (let t = 0; t < seconds * 1000; t += ms) tier = s.tick(ms / 1000, 2, tier, budget) ?? tier;
     return tier;
   };
+  /** Every change the scaler makes over `seconds` of frames at `ms` each. */
+  const changes = (ms: number, budget: number, seconds: number): string[] => {
+    const s = new QualityScaler();
+    const out: string[] = [];
+    let tier: 'high' | 'medium' | 'low' = 'high';
+    for (let t = 0; t < seconds * 1000; t += ms) {
+      const next = s.tick(ms / 1000, 2, tier, budget);
+      if (next) out.push((tier = next));
+    }
+    return out;
+  };
 
   it('a 30 fps cap is not read as a slow device', () => {
     expect(feed(1000 / 30, frameBudget(1000 / 30))).toBe('high');
-    // The old budget would have dropped it.
-    expect(feed(1000 / 30, FRAME_BUDGET_MS)).not.toBe('high');
+    expect(changes(1000 / 30, frameBudget(1000 / 30), 60)).toEqual([]);
+    // The plain budget drops it once; the drop does not pay, so it goes back
+    // (plans/bugs-and-perf-2026-12.md B1). The cap's own budget spares even that rebake.
+    expect(changes(1000 / 30, FRAME_BUDGET_MS, 60)).toEqual(['medium', 'high']);
   });
 
   it('a 60 fps cap or none keeps the usual budget', () => {

@@ -313,8 +313,18 @@ function nearestToTower(run: RunState, radius: number, n: number): Enemy[] {
 }
 
 function enemyById(run: RunState, id: number): Enemy | null {
-  // Linear, but only on the rare retarget path; enemies stay sorted by id.
-  for (const e of run.enemies) if (e.id === id) return targetable(run, e) ? e : null;
+  // `run.enemies` is in id order: every spawn takes `nextEnemyId++` and is pushed, and the sweep keeps order.
+  // A binary search, since every homing projectile with a mark asks every step (plans/bugs-and-perf-2026-12.md L1).
+  const list = run.enemies;
+  let lo = 0;
+  let hi = list.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const e = list[mid];
+    if (e.id === id) return targetable(run, e) ? e : null;
+    if (e.id < id) lo = mid + 1;
+    else hi = mid - 1;
+  }
   return null;
 }
 
@@ -1689,7 +1699,8 @@ function strike(run: RunState, p: Projectile, e: Enemy): void {
         const angle = t ? Math.atan2(t.y - ey, t.x - ex) : (i / S.seekers) * Math.PI * 2;
         launch(run, w, ex, ey, angle, p.speed * 0.8, {
           damage: p.damage * S.seekerDamage, homing: true, target: t ? t.id : 0, ignore: e.id,
-          life: BALANCE.projectiles.homingLife, seeker: true,
+          // A stray (no fresh target) flies shorter: it may still catch a body that comes along (P3).
+          life: t ? BALANCE.projectiles.homingLife : S.strayLife, seeker: true,
         });
       }
     }
